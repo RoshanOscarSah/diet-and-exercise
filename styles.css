@@ -1,0 +1,514 @@
+/* Diet & Exercise — a warm, natural-history field guide.
+   Palette from the brief; --rust-ink is a darker rust used only for
+   small text, so it stays readable on the cream paper. */
+:root {
+  --paper: #F2ECDE;
+  --paper-deep: #E8DFCB;
+  --ink: #2E2820;
+  --ink-soft: #5C5246;
+  --rule: rgba(46, 40, 32, 0.22);
+  --rust: #B8532F;
+  --rust-ink: #9A4325;
+
+  --serif: "Lora", Georgia, "Times New Roman", serif;
+  --measure: 34rem;
+  --gap: 1.25rem;
+  --tap: 3.5rem; /* large tap targets for sweaty hands */
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  padding:
+    max(var(--gap), env(safe-area-inset-top))
+    max(var(--gap), env(safe-area-inset-right))
+    max(2.5rem, env(safe-area-inset-bottom))
+    max(var(--gap), env(safe-area-inset-left));
+  -webkit-tap-highlight-color: transparent;
+}
+
+a { color: inherit; text-decoration-color: var(--rust); text-underline-offset: 0.18em; }
+a:hover { color: var(--rust-ink); }
+
+button, input, label { font: inherit; color: inherit; }
+button { touch-action: manipulation; }
+
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
+
+.masthead,
+main,
+.colophon {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+/* ── Masthead ─────────────────────────────────────────── */
+
+.masthead {
+  text-align: center;
+  padding: 1.5rem 0 1.25rem;
+  border-bottom: 3px double var(--ink);
+}
+
+.masthead p { margin: 0; }
+
+.masthead-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.18em;
+  color: var(--rust-ink);
+}
+.masthead-title a { text-decoration: none; }
+
+.masthead-sub {
+  font-style: italic;
+  color: var(--ink-soft);
+  font-size: 0.98rem;
+}
+
+.masthead-date {
+  margin-top: 0.75rem !important;
+  font-size: 0.95rem;
+  font-variant-numeric: oldstyle-nums;
+}
+
+/* ── Session heading ──────────────────────────────────── */
+
+.session { padding-top: 2.25rem; }
+
+.kicker {
+  margin: 0;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+  color: var(--rust-ink);
+}
+
+.session-title {
+  margin: 0.1rem 0 0.5rem;
+  font-size: 2.6rem;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.summary { margin: 0 0 0.25rem; }
+
+.meta {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+  font-size: 0.98rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.5rem 0;
+  font-size: 0.98rem;
+}
+
+/* ── Plates (one per exercise) ────────────────────────── */
+
+.plates {
+  list-style: none;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  counter-reset: none;
+}
+
+.plate {
+  padding: 2rem 0 2.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.plate-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.plate-no {
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.12em;
+  color: var(--rust-ink);
+  font-weight: 600;
+  min-width: 2.6rem;
+}
+
+.plate-name {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 500;
+  flex: 1 1 12rem;
+}
+
+.tag {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--rust-ink);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 0.6rem;
+}
+
+/* The demo, mounted like a specimen plate */
+.demo { margin: 0 0 1.25rem; }
+
+.demo-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--ink);
+  padding: 4px;
+  background: var(--paper-deep);
+}
+
+.demo-frame > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.demo-play {
+  position: relative;
+  padding: 0;
+  background: #1d1a15;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.demo-play img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.3) saturate(0.85);
+  opacity: 0.92;
+}
+
+.demo-play .play-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: var(--tap);
+  padding: 0 1.25rem 0 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.play-badge::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0.45rem 0 0.45rem 0.75rem;
+  border-color: transparent transparent transparent var(--rust);
+}
+
+.demo figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.demo figcaption a {
+  font-style: normal;
+  white-space: nowrap;
+  display: inline-block;
+  padding: 0.35rem 0;
+}
+
+.dose {
+  margin: 0 0 0.75rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--rust);
+  font-variant-numeric: lining-nums;
+}
+
+.cues {
+  margin: 0 0 1.5rem;
+  padding-left: 1.6rem;
+}
+.cues li { padding-left: 0.25rem; margin-bottom: 0.35rem; }
+.cues li::marker { color: var(--rust-ink); font-weight: 600; }
+
+/* Done: the whole row is the tap target */
+.done {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.done input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+
+.done input::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.85rem;
+  border: solid var(--paper);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+  opacity: 0;
+}
+
+.done input:checked { background: var(--rust); border-color: var(--rust); }
+.done input:checked::after { opacity: 1; }
+
+.done-label { font-weight: 600; }
+
+.plate.is-done .done { background: var(--paper-deep); border-color: var(--rust); }
+.plate.is-done .plate-name { text-decoration: line-through; text-decoration-color: var(--rust); text-decoration-thickness: 2px; }
+
+/* ── Rounds and rest ──────────────────────────────────── */
+
+.round-panel {
+  margin-top: 0.5rem;
+  padding: 1.75rem 1.25rem 1.5rem;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  background: var(--paper-deep);
+  text-align: center;
+}
+
+.round-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.16em;
+  font-weight: 600;
+  color: var(--rust-ink);
+}
+
+.rounds {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.round-count {
+  min-width: 3ch;
+  font-size: 3.25rem;
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.round-btn {
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.round-btn:disabled { opacity: 0.35; cursor: default; }
+
+.round-note {
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.rest-btn {
+  width: 100%;
+  min-height: 4.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--rust);
+  color: var(--paper);
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+.rest-btn .rest-time {
+  font-size: 2.4rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.rest-btn .rest-hint { font-size: 0.9rem; font-weight: 400; font-style: italic; }
+
+.rest-btn.is-running { background: var(--ink); }
+.rest-btn.is-over { background: var(--rust-ink); }
+
+.to-top {
+  display: inline-block;
+  margin-top: 1rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: none;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-decoration-color: var(--rust);
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.plate { scroll-margin-top: 1rem; }
+
+/* ── Run and walk days ────────────────────────────────── */
+
+.blocks {
+  width: 100%;
+  margin: 2.25rem 0 0;
+  border-collapse: collapse;
+}
+
+.blocks td {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+  vertical-align: baseline;
+}
+.blocks tr:last-child td { border-bottom: 1px solid var(--rule); }
+
+.blocks .block-time {
+  width: 7.5rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--rust);
+  white-space: nowrap;
+}
+
+.blocks .block-label { font-size: 1.3rem; }
+
+/* ── The week ─────────────────────────────────────────── */
+
+.ornament {
+  margin: 3.5rem 0 0;
+  text-align: center;
+  color: var(--rust);
+  font-size: 1.4rem;
+  letter-spacing: 0.5em;
+}
+
+.week { padding-top: 1.5rem; }
+
+.week h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.7rem;
+  font-weight: 500;
+}
+
+.week-note {
+  margin: 0 0 1.25rem;
+  font-style: italic;
+  color: var(--ink-soft);
+  font-size: 0.98rem;
+}
+
+.week-list { list-style: none; margin: 0; padding: 0; }
+
+.week-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  min-height: var(--tap);
+  padding: 0.75rem 0.25rem;
+  border-top: 1px solid var(--rule);
+  text-decoration: none;
+}
+.week-list li:last-child a { border-bottom: 1px solid var(--rule); }
+
+.week-day {
+  width: 2.75rem;
+  flex: none;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: var(--rust-ink);
+}
+
+.week-what { flex: 1; }
+.week-what small { display: block; color: var(--ink-soft); font-style: italic; font-size: 0.9rem; }
+
+.week-list .is-today a {
+  background: var(--paper-deep);
+  box-shadow: inset 3px 0 0 var(--rust);
+  padding-left: 0.75rem;
+}
+
+.week-today { font-size: 0.85rem; font-style: italic; color: var(--rust-ink); }
+
+/* ── Colophon ─────────────────────────────────────────── */
+
+.colophon {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  border-top: 3px double var(--ink);
+  font-size: 0.88rem;
+  font-style: italic;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.colophon p { margin: 0 0 0.5rem; }
+
+.loading, .error { padding: 3rem 0; font-style: italic; color: var(--ink-soft); }
+.error code { font-style: normal; }
+
+@media (min-width: 40rem) {
+  body { font-size: 1.1875rem; }
+  .session-title { font-size: 3rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .done, .done input, .rest-btn { transition: background-color 0.15s ease, border-color 0.15s ease; }
+}

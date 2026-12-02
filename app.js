@@ -1,0 +1,411 @@
+/* Diet & Exercise — home workout guide.
+   Plain JS, no build step. All workout content comes from exercises.json. */
+(function () {
+  "use strict";
+
+  const DATA_URL = "exercises.json";
+  const STORE_KEY = "diet-and-exercise:progress:v1";
+  const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  const WEEK_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const DAY_SHORT = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+
+  const app = document.getElementById("app");
+  const dateEl = document.getElementById("today-date");
+
+  let data = null;
+  let state = null;
+  let timerTick = null;
+  let overTimeout = null;
+  let audioCtx = null;
+
+  /* ── Dates (the phone's local time) ─────────────────── */
+
+  function dateKey(d) {
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  function parseDateKey(s) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function addDays(d, n) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  }
+
+  function startOfDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  /* ── Which session falls on a given day ─────────────── */
+
+  // "strength" days alternate through strengthRotation.order, counted from
+  // strengthRotation.startDate (which gets the first entry in the order).
+  function strengthSessionFor(day) {
+    const rot = data.strengthRotation;
+    const order = rot.order;
+    const start = parseDateKey(rot.startDate);
+    const target = startOfDay(day);
+    let count = 0;
+    if (target >= start) {
+      for (let d = start; d < target; d = addDays(d, 1)) {
+        if (data.schedule[DAY_KEYS[d.getDay()]] === "strength") count++;
+      }
+    } else {
+      for (let d = target; d < start; d = addDays(d, 1)) {
+        if (data.schedule[DAY_KEYS[d.getDay()]] === "strength") count--;
+      }
+    }
+    const n = order.length;
+    return order[((count % n) + n) % n];
+  }
+
+  function sessionIdFor(day) {
+    const planned = data.schedule[DAY_KEYS[day.getDay()]];
+    return planned === "strength" ? strengthSessionFor(day) : planned;
+  }
+
+  /* ── Saved progress: ticks, rounds, rest timer ──────── */
+  // Everything is keyed to today's date and thrown away on a new day.
+
+  function freshState() {
+    return { date: dateKey(new Date()), sessions: {}, restEndsAt: 0 };
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (saved && saved.date === dateKey(new Date()) && saved.sessions) return saved;
+    } catch (e) { /* unreadable or private mode: start fresh */ }
+    return freshState();
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+  }
+
+  function sessionState(id) {
+    if (!state.sessions[id]) state.sessions[id] = { done: {}, rounds: 0 };
+    return state.sessions[id];
+  }
+
+  function rollOverIfNewDay() {
+    if (state && state.date !== dateKey(new Date())) {
+      state = freshState();
+      saveState();
+      stopTimer();
+      render();
+    }
+  }
+
+  /* ── Rendering ──────────────────────────────────────── */
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function currentRoute() {
+    const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    return id && data.sessions[id] ? id : null;
+  }
+
+  function render() {
+    const now = new Date();
+    dateEl.textContent = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
+    const todayId = sessionIdFor(now);
+    const routed = currentRoute();
+    const id = routed || todayId;
+    const isToday = id === todayId;
+    const session = data.sessions[id];
+
+    let html = '<section class="session" id="session" aria-labelledby="session-title">';
+    html += '<p class="kicker">' + (isToday ? "Today’s session" : "Session") + "</p>";
+    html += '<h1 class="session-title" id="session-title">' + esc(session.title) + "</h1>";
+    if (session.summary) html += '<p class="summary">' + esc(session.summary) + "</p>";
+    if (session.kind === "circuit") {
+      html += '<p class="meta">With ' + esc(data.equipment) + " · " + data.restSeconds + " s rest between rounds</p>";
+    }
+    if (!isToday) html += '<a class="back-link" href="#">← Back to today’s session</a>';
+
+    html += session.kind === "circuit" ? renderCircuit(id, session) : renderBlocks(session);
+    html += "</section>";
+    html += '<p class="ornament" aria-hidden="true">⁂</p>';
+    html += renderWeek(now, id);
+
+    app.innerHTML = html;
+    bindSession(id);
+    paintTimer();
+  }
+
+  function renderCircuit(id, session) {
+    const s = sessionState(id);
+    let html = '<ol class="plates">';
+    session.exercises.forEach((exId, i) => {
+      const ex = data.exercises[exId];
+      if (!ex) return;
+      const done = !!s.done[exId];
+      html += '<li class="plate' + (done ? " is-done" : "") + '" id="ex-' + esc(exId) + '">';
+      html += '<div class="plate-head"><span class="plate-no">Pl. ' + (ROMAN[i] || i + 1) + "</span>";
+      html += '<h2 class="plate-name">' + esc(ex.name) + "</h2>";
+      if (ex.finisher) html += '<span class="tag">Finisher</span>';
+      html += "</div>";
+      html += renderDemo(ex, i);
+      html += '<p class="dose">' + esc(ex.dose) + "</p>";
+      html += '<ol class="cues">' + ex.cues.map((c) => "<li>" + esc(c) + "</li>").join("") + "</ol>";
+      html += '<label class="done"><input type="checkbox" data-ex="' + esc(exId) + '"' + (done ? " checked" : "") + ">";
+      html += '<span class="done-label">' + (done ? "Done" : "Mark done") + "</span></label>";
+      html += "</li>";
+    });
+    html += "</ol>";
+
+    html += '<div class="round-panel" aria-labelledby="rounds-heading">';
+    html += '<h2 id="rounds-heading">Rounds done</h2>';
+    html += '<div class="rounds">';
+    html += '<button type="button" class="round-btn" data-round="-1" aria-label="One round fewer"' + (s.rounds <= 0 ? " disabled" : "") + ">−</button>";
+    html += '<output class="round-count" aria-live="polite">' + s.rounds + "</output>";
+    html += '<button type="button" class="round-btn" data-round="1" aria-label="Finish this round">+</button>';
+    html += "</div>";
+    html += '<p class="round-note">Tap + when a round is finished. It clears the ticks for the next round.</p>';
+    html += '<button type="button" class="rest-btn" id="rest-btn" aria-live="polite"></button>';
+    html += '<button type="button" class="to-top" id="to-top">↑ Back to the first exercise</button>';
+    html += "</div>";
+    return html;
+  }
+
+  function renderDemo(ex, i) {
+    const v = ex.video || {};
+    const caption = "Fig. " + (i + 1) + ". " + esc(ex.name) + (v.credit ? ", demonstrated by " + esc(v.credit) : "") + ".";
+    const link = ex.musclewiki ? ' <a href="' + esc(ex.musclewiki) + '" target="_blank" rel="noopener">Form guide on MuscleWiki →</a>' : "";
+    if (!v.youtube) return '<figure class="demo"><figcaption>' + caption + link + "</figcaption></figure>";
+    return (
+      '<figure class="demo"><div class="demo-frame">' +
+      '<button type="button" class="demo-play" data-yt="' + esc(v.youtube) + '" data-title="' + esc(ex.name) + '" aria-label="Play the ' + esc(ex.name) + ' demonstration">' +
+      '<img src="https://i.ytimg.com/vi/' + esc(v.youtube) + '/hqdefault.jpg" alt="" loading="lazy" decoding="async">' +
+      '<span class="play-badge">Play demo</span></button></div>' +
+      "<figcaption>" + caption + link + "</figcaption></figure>"
+    );
+  }
+
+  function renderBlocks(session) {
+    let html = '<table class="blocks"><tbody>';
+    session.blocks.forEach((b) => {
+      html += '<tr><td class="block-time">' + esc(b.duration) + '</td><td class="block-label">' + esc(b.label) + "</td></tr>";
+    });
+    return html + "</tbody></table>";
+  }
+
+  function renderWeek(now, shownId) {
+    const monday = addDays(startOfDay(now), -((now.getDay() + 6) % 7));
+    let html = '<section class="week" aria-labelledby="week-title"><h2 id="week-title">The week</h2>';
+    html += '<p class="week-note">Strength days alternate A and B. Tap a day to see its session.</p><ol class="week-list">';
+    WEEK_ORDER.forEach((key, i) => {
+      const day = addDays(monday, i);
+      const id = sessionIdFor(day);
+      const sess = data.sessions[id];
+      const today = dateKey(day) === dateKey(now);
+      const detail = sess.kind === "blocks" ? sess.blocks.map((b) => b.duration + " " + b.label.toLowerCase()).join(", ") : sess.exercises.length + " exercises, circuit";
+      html += '<li class="' + (today ? "is-today" : "") + '"><a href="' + (today ? "#" : "#" + encodeURIComponent(id)) + '"' + (id === shownId && today ? ' aria-current="page"' : "") + ">";
+      html += '<span class="week-day">' + DAY_SHORT[key] + "</span>";
+      html += '<span class="week-what">' + esc(sess.title) + (today ? ' <span class="week-today">· today</span>' : "") + "<small>" + esc(detail) + "</small></span>";
+      html += "</a></li>";
+    });
+    return html + "</ol></section>";
+  }
+
+  /* ── Interaction ────────────────────────────────────── */
+
+  function bindSession(id) {
+    app.querySelectorAll(".done input").forEach((box) => {
+      box.addEventListener("change", () => {
+        const s = sessionState(id);
+        if (box.checked) s.done[box.dataset.ex] = true;
+        else delete s.done[box.dataset.ex];
+        saveState();
+        const plate = box.closest(".plate");
+        plate.classList.toggle("is-done", box.checked);
+        plate.querySelector(".done-label").textContent = box.checked ? "Done" : "Mark done";
+      });
+    });
+
+    app.querySelectorAll(".round-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = sessionState(id);
+        const step = Number(btn.dataset.round);
+        s.rounds = Math.max(0, s.rounds + step);
+        if (step > 0) s.done = {}; // a new round starts with clean ticks
+        saveState();
+        render();
+      });
+    });
+
+    app.querySelectorAll(".demo-play").forEach((btn) => {
+      btn.addEventListener("click", () => playDemo(btn));
+    });
+
+    const rest = document.getElementById("rest-btn");
+    if (rest) rest.addEventListener("click", toggleTimer);
+
+    const toTop = document.getElementById("to-top");
+    if (toTop) {
+      toTop.addEventListener("click", () => {
+        const first = app.querySelector(".plate");
+        if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }
+
+  // Swap the still for a muted, looping YouTube player. Only one plays at a time.
+  function playDemo(btn) {
+    app.querySelectorAll(".demo-frame iframe").forEach((f) => {
+      const ytId = f.dataset.yt;
+      const title = f.dataset.title;
+      const frame = f.parentElement;
+      frame.innerHTML = "";
+      const again = document.createElement("button");
+      again.type = "button";
+      again.className = "demo-play";
+      again.dataset.yt = ytId;
+      again.dataset.title = title;
+      again.setAttribute("aria-label", "Play the " + title + " demonstration");
+      again.innerHTML = '<img src="https://i.ytimg.com/vi/' + esc(ytId) + '/hqdefault.jpg" alt=""><span class="play-badge">Play demo</span>';
+      again.addEventListener("click", () => playDemo(again));
+      frame.appendChild(again);
+    });
+
+    const id = btn.dataset.yt;
+    const params = new URLSearchParams({
+      autoplay: "1", mute: "1", loop: "1", playlist: id,
+      playsinline: "1", rel: "0", modestbranding: "1",
+    });
+    const iframe = document.createElement("iframe");
+    iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?" + params.toString();
+    iframe.title = btn.dataset.title + " demonstration";
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+    iframe.allowFullscreen = true;
+    iframe.dataset.yt = id;
+    iframe.dataset.title = btn.dataset.title;
+    btn.replaceWith(iframe);
+  }
+
+  /* ── Rest timer ─────────────────────────────────────── */
+  // The end time is stored, so the countdown survives a locked screen or reload.
+
+  function toggleTimer() {
+    primeAudio();
+    if (state.restEndsAt > Date.now()) {
+      stopTimer();
+    } else {
+      state.restEndsAt = Date.now() + data.restSeconds * 1000;
+      saveState();
+      clearTimeout(overTimeout);
+      overTimeout = null;
+      startTick();
+    }
+    paintTimer();
+  }
+
+  function startTick() {
+    clearInterval(timerTick);
+    timerTick = setInterval(() => {
+      if (state.restEndsAt && Date.now() >= state.restEndsAt) {
+        state.restEndsAt = 0;
+        saveState();
+        clearInterval(timerTick);
+        timerTick = null;
+        restOver();
+      }
+      paintTimer();
+    }, 250);
+  }
+
+  function stopTimer() {
+    clearInterval(timerTick);
+    timerTick = null;
+    clearTimeout(overTimeout);
+    overTimeout = null;
+    if (state) { state.restEndsAt = 0; saveState(); }
+  }
+
+  function restOver() {
+    chime();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    overTimeout = setTimeout(() => { overTimeout = null; paintTimer(); }, 6000);
+  }
+
+  function paintTimer() {
+    const btn = document.getElementById("rest-btn");
+    if (!btn) return;
+    const left = Math.max(0, Math.ceil((state.restEndsAt - Date.now()) / 1000));
+    btn.classList.remove("is-running", "is-over");
+    if (state.restEndsAt && left > 0) {
+      const m = Math.floor(left / 60);
+      const s = String(left % 60).padStart(2, "0");
+      btn.classList.add("is-running");
+      btn.innerHTML = '<span class="rest-time">' + m + ":" + s + '</span><span class="rest-hint">Resting · tap to stop</span>';
+      btn.setAttribute("aria-label", "Resting, " + left + " seconds left. Tap to stop.");
+    } else if (overTimeout) {
+      btn.classList.add("is-over");
+      btn.innerHTML = '<span>Rest over</span><span class="rest-hint">Start the next round</span>';
+      btn.setAttribute("aria-label", "Rest over. Tap to rest again.");
+    } else {
+      btn.innerHTML = "<span>Rest " + data.restSeconds + " s</span>";
+      btn.setAttribute("aria-label", "Start a " + data.restSeconds + " second rest");
+    }
+  }
+
+  // iPhone only lets a page make sound after a tap, so the audio is unlocked on the timer tap.
+  function primeAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+  }
+
+  function chime() {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    [[0, 660], [0.28, 660], [0.56, 880]].forEach(([dt, freq]) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t + dt);
+      gain.gain.exponentialRampToValueAtTime(0.35, t + dt + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.22);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t + dt);
+      osc.stop(t + dt + 0.25);
+    });
+  }
+
+  /* ── Start ──────────────────────────────────────────── */
+
+  function init() {
+    state = loadState();
+    render();
+    if (state.restEndsAt > Date.now()) startTick();
+    else if (state.restEndsAt) { state.restEndsAt = 0; saveState(); paintTimer(); }
+
+    window.addEventListener("hashchange", () => {
+      render();
+      window.scrollTo(0, 0);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") { rollOverIfNewDay(); paintTimer(); }
+    });
+    setInterval(rollOverIfNewDay, 60 * 1000);
+  }
+
+  fetch(DATA_URL, { cache: "no-cache" })
+    .then((r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then((json) => { data = json; init(); })
+    .catch((err) => {
+      app.innerHTML =
+        '<p class="error">Couldn’t load <code>exercises.json</code> (' + esc(err.message) + "). " +
+        "If you opened <code>index.html</code> straight from your files, serve the folder instead — see the README.</p>";
+    });
+})();
