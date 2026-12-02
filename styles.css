@@ -173,62 +173,55 @@ main,
 .demo { margin: 0 0 1.25rem; }
 
 .demo-frame {
-  position: relative;
-  aspect-ratio: 16 / 9;
   border: 1px solid var(--ink);
   padding: 4px;
   background: var(--paper-deep);
 }
 
-.demo-frame > * {
+/* A silent looping clip, like a GIF: no controls, a light sepia wash. */
+.demo-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--paper-deep);
+}
+
+.demo-video {
   display: block;
   width: 100%;
   height: 100%;
-  border: 0;
-}
-
-.demo-play {
-  position: relative;
-  padding: 0;
-  background: #1d1a15;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.demo-play img {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
-  filter: sepia(0.3) saturate(0.85);
-  opacity: 0.92;
+  filter: sepia(0.25) saturate(0.85);
 }
 
-.demo-play .play-badge {
+/* Shown only if the phone blocks autoplay, e.g. in Low Power Mode. */
+.tap-badge {
+  display: none;
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  display: inline-flex;
   align-items: center;
   gap: 0.55rem;
   min-height: var(--tap);
   padding: 0 1.25rem 0 1rem;
   background: var(--paper);
-  color: var(--ink);
   border: 1px solid var(--ink);
   border-radius: 999px;
   font-weight: 600;
   white-space: nowrap;
+  pointer-events: none;
 }
 
-.play-badge::before {
+.tap-badge::before {
   content: "";
-  width: 0;
-  height: 0;
   border-style: solid;
   border-width: 0.45rem 0 0.45rem 0.75rem;
   border-color: transparent transparent transparent var(--rust);
 }
+
+.demo-screen.needs-tap { cursor: pointer; }
+.demo-screen.needs-tap .tap-badge { display: inline-flex; }
 
 .demo figcaption {
   margin-top: 0.5rem;

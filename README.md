@@ -26,6 +26,7 @@ Strength days alternate through the whole calendar, not just within a week. So o
 | `styles.css` | The look: cream paper, dark ink, rust accents, Lora |
 | `app.js` | Picks today's session, renders it, saves progress, runs the rest timer |
 | `exercises.json` | **All the workout content.** Edit this one. |
+| `videos/` | The nine demo clips, MP4, 720p, no sound (5.3 MB in all) |
 
 ## Editing the workouts
 
@@ -41,26 +42,34 @@ Everything lives in `exercises.json`:
     "dose": "15 reps",
     "cues": ["…", "…", "…"],
     "musclewiki": "https://musclewiki.com/exercise/…",
-    "video": { "youtube": "VIDEO_ID", "credit": "Channel name" }
+    "video": { "src": "videos/glute-bridge.mp4", "credit": "MuscleWiki" }
   }
   ```
 
-  `VIDEO_ID` is the part after `v=` in a YouTube link.
+  Put the clip at that path in `videos/`. Leave `video` out and the exercise shows only its MuscleWiki link.
 - **Change the rest time:** `restSeconds`.
 - **Change the plan:** `schedule` maps each weekday to `strength`, `run`, `walk` or a session id like `strength-a`.
 
-## Demo videos: why YouTube, not MuscleWiki
+## Demo videos
 
-I checked [MuscleWiki's terms](https://musclewiki.com/terms) on 2 December 2026.
+The clips are MuscleWiki's, kept in this repository's `videos/` folder.
 
-- **What the terms allow:** videos may be shared with MuscleWiki branding and a link back, for non-profit use only. Their image files may not be reused.
-- **What happens in practice:** their video server refuses requests from other websites. A test from another site got `403 Forbidden`. Only a few clips that happened to be cached got through.
+- **The terms:** I checked [MuscleWiki's terms](https://musclewiki.com/terms) on 2 December 2026. Videos may be shared for non-profit use, with MuscleWiki branding and a link back. Their image files may not be reused.
+- **How this site follows them:** each clip keeps MuscleWiki's watermark, every caption credits MuscleWiki and links to the exercise's page, and the footer credits them too. The site is non-profit.
+- **Why the clips are copied here:** MuscleWiki's video server refuses requests from other websites (`403 Forbidden`), so the clips can't be loaded from their site.
 
-Embedding their videos therefore doesn't work. As the brief asked, each exercise links to its MuscleWiki page, and the looping demo is a YouTube embed instead.
+Each clip plays muted and loops on its own, with no controls, once it scrolls into view. It pauses when it scrolls away, and clips further down the page aren't downloaded until you reach them. If iPhone Low Power Mode blocks autoplay, the clip shows **Tap to play**.
 
-Every video ID was checked on 2 December 2026: it exists, its owner allows embedding, and its frames show the right movement. The clips come from OPEX Fitness's exercise library, plus one from Runna (side plank) and one from Jack Gibbs (one-dumbbell Romanian deadlift).
+Two clips are close matches, not exact ones:
 
-Each demo shows a still until you tap it. It then plays muted and loops, which keeps mobile data down. Videos use `youtube-nocookie.com`.
+- **Reverse lunge:** the demonstrator holds a dumbbell in each hand. Hold your one dumbbell on the side of the leg that steps back.
+- **Romanian deadlift:** the demonstrator holds a kettlebell in both hands. Hold your dumbbell vertically by its head in the same way.
+
+To swap in a different clip, save it as an MP4 in `videos/` and point the exercise's `video.src` at it. To keep files small, convert it to 720p with no sound first:
+
+```bash
+ffmpeg -i input.mp4 -map 0:v:0 -vf scale=-2:720 -c:v libx264 -crf 26 -preset slow -an -dn -movflags +faststart videos/name.mp4
+```
 
 ## Run it locally
 
@@ -90,7 +99,7 @@ gh api -X POST "repos/{owner}/{repo}/pages" -f "source[branch]=main" -f "source[
 
 ### On roshansah.com.np instead
 
-The site is only static files, so you can also upload `index.html`, `styles.css`, `app.js` and `exercises.json` to any folder on your own host. For a subdomain on GitHub Pages:
+The site is only static files, so you can also upload `index.html`, `styles.css`, `app.js`, `exercises.json` and the `videos/` folder to any folder on your own host. For a subdomain on GitHub Pages:
 
 1. Enter it under **Settings → Pages → Custom domain**, for example `workout.roshansah.com.np`.
 2. Add a `CNAME` DNS record pointing it at `<your-username>.github.io`.

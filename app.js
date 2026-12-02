@@ -133,6 +133,7 @@
     html += '<p class="ornament" aria-hidden="true">⁂</p>';
     html += renderWeek(now, id);
 
+    teardownDemos();
     app.innerHTML = html;
     bindSession(id);
     paintTimer();
@@ -177,12 +178,12 @@
     const v = ex.video || {};
     const caption = "Fig. " + (i + 1) + ". " + esc(ex.name) + (v.credit ? ", demonstrated by " + esc(v.credit) : "") + ".";
     const link = ex.musclewiki ? ' <a href="' + esc(ex.musclewiki) + '" target="_blank" rel="noopener">Form guide on MuscleWiki →</a>' : "";
-    if (!v.youtube) return '<figure class="demo"><figcaption>' + caption + link + "</figcaption></figure>";
+    if (!v.src) return '<figure class="demo"><figcaption>' + caption + link + "</figcaption></figure>";
     return (
-      '<figure class="demo"><div class="demo-frame">' +
-      '<button type="button" class="demo-play" data-yt="' + esc(v.youtube) + '" data-title="' + esc(ex.name) + '" aria-label="Play the ' + esc(ex.name) + ' demonstration">' +
-      '<img src="https://i.ytimg.com/vi/' + esc(v.youtube) + '/hqdefault.jpg" alt="" loading="lazy" decoding="async">' +
-      '<span class="play-badge">Play demo</span></button></div>' +
+      '<figure class="demo"><div class="demo-frame"><div class="demo-screen">' +
+      '<video class="demo-video" data-src="' + esc(v.src) + '" muted loop playsinline preload="none"' +
+      ' disablepictureinpicture disableremoteplayback aria-label="' + esc(ex.name) + ' demonstration"></video>' +
+      '<span class="tap-badge" aria-hidden="true">Tap to play</span></div></div>' +
       "<figcaption>" + caption + link + "</figcaption></figure>"
     );
   }
@@ -228,20 +229,28 @@
       });
     });
 
+    // Rounds update in place, so the demo videos keep playing.
     app.querySelectorAll(".round-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const s = sessionState(id);
         const step = Number(btn.dataset.round);
         s.rounds = Math.max(0, s.rounds + step);
-        if (step > 0) s.done = {}; // a new round starts with clean ticks
+        if (step > 0) {
+          s.done = {}; // a new round starts with clean ticks
+          app.querySelectorAll(".done input").forEach((box) => {
+            box.checked = false;
+            const plate = box.closest(".plate");
+            plate.classList.remove("is-done");
+            plate.querySelector(".done-label").textContent = "Mark done";
+          });
+        }
         saveState();
-        render();
+        app.querySelector(".round-count").textContent = s.rounds;
+        app.querySelector('.round-btn[data-round="-1"]').disabled = s.rounds <= 0;
       });
     });
 
-    app.querySelectorAll(".demo-play").forEach((btn) => {
-      btn.addEventListener("click", () => playDemo(btn));
-    });
+    setupDemos();
 
     const rest = document.getElementById("rest-btn");
     if (rest) rest.addEventListener("click", toggleTimer);
@@ -255,38 +264,60 @@
     }
   }
 
-  // Swap the still for a muted, looping YouTube player. Only one plays at a time.
-  function playDemo(btn) {
-    app.querySelectorAll(".demo-frame iframe").forEach((f) => {
-      const ytId = f.dataset.yt;
-      const title = f.dataset.title;
-      const frame = f.parentElement;
-      frame.innerHTML = "";
-      const again = document.createElement("button");
-      again.type = "button";
-      again.className = "demo-play";
-      again.dataset.yt = ytId;
-      again.dataset.title = title;
-      again.setAttribute("aria-label", "Play the " + title + " demonstration");
-      again.innerHTML = '<img src="https://i.ytimg.com/vi/' + esc(ytId) + '/hqdefault.jpg" alt=""><span class="play-badge">Play demo</span>';
-      again.addEventListener("click", () => playDemo(again));
-      frame.appendChild(again);
-    });
+  /* ── Demo videos: silent, looping previews ──────────── */
+  // Each demo is a short MuscleWiki clip played like a GIF: muted, looping, inline,
+  // with no controls. A clip only downloads when it scrolls near the screen, and it
+  // pauses when it leaves. If the phone blocks autoplay (Low Power Mode), a tap plays it.
 
-    const id = btn.dataset.yt;
-    const params = new URLSearchParams({
-      autoplay: "1", mute: "1", loop: "1", playlist: id,
-      playsinline: "1", rel: "0", modestbranding: "1",
+  let demos = [];
+  let demoObserver = null;
+
+  function setupDemos() {
+    demos = [...app.querySelectorAll(".demo-video")].map((video) => ({ video, visible: false }));
+    if (!demos.length) return;
+    demos.forEach((d) => {
+      d.video.muted = true; // iOS needs the property, not just the attribute
+      d.video.closest(".demo-screen").addEventListener("click", () => {
+        if (d.video.paused) startDemo(d, true);
+      });
     });
-    const iframe = document.createElement("iframe");
-    iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?" + params.toString();
-    iframe.title = btn.dataset.title + " demonstration";
-    iframe.allow = "autoplay; encrypted-media; picture-in-picture";
-    iframe.allowFullscreen = true;
-    iframe.dataset.yt = id;
-    iframe.dataset.title = btn.dataset.title;
-    btn.replaceWith(iframe);
+    demoObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const demo = demos.find((d) => d.video === entry.target);
+        if (!demo) return;
+        demo.visible = entry.isIntersecting;
+        if (demo.visible) startDemo(demo);
+        else demo.video.pause();
+      });
+    }, { rootMargin: "200px 0px" });
+    demos.forEach((d) => demoObserver.observe(d.video));
   }
+
+  function teardownDemos() {
+    if (demoObserver) demoObserver.disconnect();
+    demoObserver = null;
+    demos.forEach((d) => d.video.pause());
+    demos = [];
+  }
+
+  function startDemo(demo, fromTap) {
+    if (!fromTap && document.visibilityState !== "visible") return;
+    const video = demo.video;
+    if (!video.getAttribute("src")) {
+      video.preload = "auto";
+      video.src = video.dataset.src;
+    }
+    const screen = video.closest(".demo-screen");
+    const played = video.play();
+    if (played && played.then) {
+      played
+        .then(() => screen.classList.remove("needs-tap"))
+        .catch(() => screen.classList.add("needs-tap"));
+    }
+  }
+
+  function pauseAllDemos() { demos.forEach((d) => d.video.pause()); }
+  function resumeVisibleDemos() { demos.forEach((d) => { if (d.visible) startDemo(d); }); }
 
   /* ── Rest timer ─────────────────────────────────────── */
   // The end time is stored, so the countdown survives a locked screen or reload.
@@ -392,7 +423,8 @@
       window.scrollTo(0, 0);
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") { rollOverIfNewDay(); paintTimer(); }
+      if (document.visibilityState === "visible") { rollOverIfNewDay(); paintTimer(); resumeVisibleDemos(); }
+      else pauseAllDemos();
     });
     setInterval(rollOverIfNewDay, 60 * 1000);
   }

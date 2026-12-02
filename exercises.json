@@ -72,7 +72,7 @@
         "Keep your chest up and drive through the whole foot to stand."
       ],
       "musclewiki": "https://musclewiki.com/exercise/dumbbell-goblet-squat",
-      "video": { "youtube": "pEGfGwp6IEA", "credit": "OPEX Fitness" }
+      "video": { "src": "videos/goblet-squat.mp4", "credit": "MuscleWiki" }
     },
     "push-up": {
       "name": "Push-ups",
@@ -83,7 +83,7 @@
         "Squeeze your glutes so your hips don't sag."
       ],
       "musclewiki": "https://musclewiki.com/exercise/push-up",
-      "video": { "youtube": "Ql8PKKsDE70", "credit": "OPEX Fitness" }
+      "video": { "src": "videos/push-up.mp4", "credit": "MuscleWiki" }
     },
     "one-arm-overhead-press": {
       "name": "One-arm overhead press",
@@ -94,7 +94,7 @@
         "Press straight up until your arm is locked beside your ear."
       ],
       "musclewiki": "https://musclewiki.com/exercise/dumbbell-single-arm-overhead-press",
-      "video": { "youtube": "FUwme_oBDsA", "credit": "OPEX Fitness" }
+      "video": { "src": "videos/one-arm-overhead-press.mp4", "credit": "MuscleWiki" }
     },
     "plank": {
       "name": "Plank",
@@ -105,7 +105,7 @@
         "Breathe steadily; don't let your hips sag or pike up."
       ],
       "musclewiki": "https://musclewiki.com/exercise/forearm-plank",
-      "video": { "youtube": "ao5nY7lb088", "credit": "OPEX Fitness" }
+      "video": { "src": "videos/plank.mp4", "credit": "MuscleWiki" }
     },
     "concentration-curl": {
       "name": "Concentration curl",
@@ -117,7 +117,7 @@
         "Lower slowly until your arm is fully straight."
       ],
       "musclewiki": "https://musclewiki.com/exercise/dumbbell-concentration-curl",
-      "video": { "youtube": "Xc47YLxFftQ", "credit": "OPEX Fitness" }
+      "video": { "src": "videos/concentration-curl.mp4", "credit": "MuscleWiki" }
     },
     "reverse-lunge": {
       "name": "Reverse lunge, dumbbell in one hand",
@@ -128,7 +128,7 @@
         "Push through the front heel to return to standing."
       ],
       "musclewiki": "https://musclewiki.com/exercise/dumbbell-reverse-lunge",
-      "video": { "youtube": "RmVIpd9kBBM", "credit": "OPEX Fitness" }
+      "video": { "src": "videos/reverse-lunge.mp4", "credit": "MuscleWiki" }
     },
     "one-arm-row": {
       "name": "One-arm row",
@@ -139,7 +139,7 @@
         "Lower under control without twisting your torso."
       ],
       "musclewiki": "https://musclewiki.com/exercise/dumbbell-row-unilateral",
-      "video": { "youtube": "_LJQDmOcTbE", "credit": "OPEX Fitness" }
+      "video": { "src": "videos/one-arm-row.mp4", "credit": "MuscleWiki" }
     },
     "romanian-deadlift": {
       "name": "Romanian deadlift, both hands on the dumbbell",
@@ -149,8 +149,8 @@
         "Push your hips back with a flat back until the hamstrings stretch.",
         "Drive your hips forward to stand tall; squeeze your glutes."
       ],
-      "musclewiki": "https://musclewiki.com/exercise/dumbbell-romanian-deadlift",
-      "video": { "youtube": "A3LjU8URpMw", "credit": "Jack Gibbs – Get Trained Coaching" }
+      "musclewiki": "https://musclewiki.com/exercise/kettlebell-romanian-deadlift",
+      "video": { "src": "videos/romanian-deadlift.mp4", "credit": "MuscleWiki" }
     },
     "side-plank": {
       "name": "Side plank",
@@ -161,7 +161,7 @@
         "Keep your hips square; don't let them drop or roll back."
       ],
       "musclewiki": "https://musclewiki.com/exercise/elbow-side-plank",
-      "video": { "youtube": "iNbH7_edNI8", "credit": "Runna" }
+      "video": { "src": "videos/side-plank.mp4", "credit": "MuscleWiki" }
     }
   }
 }
