@@ -167,7 +167,7 @@
     html += '<output class="round-count" aria-live="polite">' + s.rounds + "</output>";
     html += '<button type="button" class="round-btn" data-round="1" aria-label="Finish this round">+</button>';
     html += "</div>";
-    html += '<p class="round-note">Tap + when a round is finished. It clears the ticks for the next round.</p>';
+    html += '<p class="round-note" id="round-note"></p>';
     html += '<button type="button" class="rest-btn" id="rest-btn" aria-live="polite"></button>';
     html += '<button type="button" class="to-top" id="to-top">↑ Back to the first exercise</button>';
     html += "</div>";
@@ -226,6 +226,8 @@
         const plate = box.closest(".plate");
         plate.classList.toggle("is-done", box.checked);
         plate.querySelector(".done-label").textContent = box.checked ? "Done" : "Mark done";
+        paintRoundReady();
+        if (box.checked) moveOnFrom(plate);
       });
     });
 
@@ -247,8 +249,11 @@
         saveState();
         app.querySelector(".round-count").textContent = s.rounds;
         app.querySelector('.round-btn[data-round="-1"]').disabled = s.rounds <= 0;
+        paintRoundReady();
+        if (step > 0 && !(state.restEndsAt > Date.now())) startRest(); // a finished round means rest
       });
     });
+    paintRoundReady();
 
     setupDemos();
 
@@ -259,8 +264,45 @@
     if (toTop) {
       toTop.addEventListener("click", () => {
         const first = app.querySelector(".plate");
-        if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (first) first.scrollIntoView({ behavior: scrollBehaviour(), block: "start" });
       });
+    }
+
+    watchRestButton();
+    keepScreenOn(data.sessions[id].kind === "circuit");
+  }
+
+  function scrollBehaviour() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  }
+
+  // After a tick, glide to the next exercise not yet done, or to the rounds
+  // panel once the last one is ticked. The short pause lets the tick show first.
+  function moveOnFrom(plate) {
+    let next = plate.nextElementSibling;
+    while (next && next.classList.contains("is-done")) next = next.nextElementSibling;
+    const target = next || app.querySelector(".round-panel");
+    if (!target) return;
+    setTimeout(() => {
+      target.scrollIntoView({ behavior: scrollBehaviour(), block: next ? "start" : "center" });
+    }, 450);
+  }
+
+  // The rounds panel says how many exercises are left, and lights up + when all are done.
+  function paintRoundReady() {
+    const note = document.getElementById("round-note");
+    const plus = app.querySelector('.round-btn[data-round="1"]');
+    if (!note || !plus) return;
+    const boxes = [...app.querySelectorAll(".done input")];
+    const left = boxes.filter((b) => !b.checked).length;
+    const ready = boxes.length > 0 && left === 0;
+    plus.classList.toggle("is-ready", ready);
+    if (ready) {
+      note.textContent = "All done. Tap + to finish the round and start your " + data.restSeconds + " s rest.";
+    } else {
+      note.textContent =
+        (left === boxes.length ? "" : left + " of " + boxes.length + " exercises left. ") +
+        "Tap + when a round is finished: it clears the ticks and starts your rest.";
     }
   }
 
@@ -323,16 +365,21 @@
   // The end time is stored, so the countdown survives a locked screen or reload.
 
   function toggleTimer() {
-    primeAudio();
     if (state.restEndsAt > Date.now()) {
       stopTimer();
+      paintTimer();
     } else {
-      state.restEndsAt = Date.now() + data.restSeconds * 1000;
-      saveState();
-      clearTimeout(overTimeout);
-      overTimeout = null;
-      startTick();
+      startRest();
     }
+  }
+
+  function startRest() {
+    primeAudio(); // always called from a tap, which is when iPhone allows sound
+    state.restEndsAt = Date.now() + data.restSeconds * 1000;
+    saveState();
+    clearTimeout(overTimeout);
+    overTimeout = null;
+    startTick();
     paintTimer();
   }
 
@@ -360,29 +407,94 @@
 
   function restOver() {
     chime();
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    const tapped = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    if (navigator.vibrate && tapped) navigator.vibrate([200, 100, 200]);
     overTimeout = setTimeout(() => { overTimeout = null; paintTimer(); }, 6000);
   }
 
   function paintTimer() {
     const btn = document.getElementById("rest-btn");
-    if (!btn) return;
+    if (!btn) { paintRestFloat(""); return; }
     const left = Math.max(0, Math.ceil((state.restEndsAt - Date.now()) / 1000));
     btn.classList.remove("is-running", "is-over");
     if (state.restEndsAt && left > 0) {
-      const m = Math.floor(left / 60);
-      const s = String(left % 60).padStart(2, "0");
+      const clock = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
       btn.classList.add("is-running");
-      btn.innerHTML = '<span class="rest-time">' + m + ":" + s + '</span><span class="rest-hint">Resting · tap to stop</span>';
+      btn.innerHTML = '<span class="rest-time">' + clock + '</span><span class="rest-hint">Resting · tap to stop</span>';
       btn.setAttribute("aria-label", "Resting, " + left + " seconds left. Tap to stop.");
+      paintRestFloat("running", "Rest <b>" + clock + "</b>");
     } else if (overTimeout) {
       btn.classList.add("is-over");
       btn.innerHTML = '<span>Rest over</span><span class="rest-hint">Start the next round</span>';
       btn.setAttribute("aria-label", "Rest over. Tap to rest again.");
+      paintRestFloat("over", "Rest over · <b>go</b>");
     } else {
       btn.innerHTML = "<span>Rest " + data.restSeconds + " s</span>";
       btn.setAttribute("aria-label", "Start a " + data.restSeconds + " second rest");
+      paintRestFloat("");
     }
+  }
+
+  /* ── Floating rest countdown ────────────────────────── */
+  // While resting, you usually scroll back up to the first exercise. This small
+  // pill keeps the countdown in sight whenever the timer itself is off screen.
+  // Tapping it scrolls back to the timer.
+
+  const restFloat = document.getElementById("rest-float");
+  let restBtnInView = true;
+  let restBtnObserver = null;
+
+  function watchRestButton() {
+    if (restBtnObserver) restBtnObserver.disconnect();
+    restBtnObserver = null;
+    restBtnInView = true;
+    const btn = document.getElementById("rest-btn");
+    if (!btn || !("IntersectionObserver" in window)) return;
+    restBtnObserver = new IntersectionObserver((entries) => {
+      restBtnInView = entries[entries.length - 1].isIntersecting;
+      paintTimer();
+    });
+    restBtnObserver.observe(btn);
+  }
+
+  function paintRestFloat(mode, html) {
+    if (!restFloat) return;
+    const show = !!mode && !restBtnInView;
+    restFloat.hidden = !show;
+    if (!show) return;
+    restFloat.className = "rest-float is-" + mode;
+    if (restFloat.innerHTML !== html) restFloat.innerHTML = html;
+  }
+
+  if (restFloat) {
+    restFloat.setAttribute("aria-label", "Show the rest timer");
+    restFloat.addEventListener("click", () => {
+      const btn = document.getElementById("rest-btn");
+      if (btn) btn.scrollIntoView({ behavior: scrollBehaviour(), block: "center" });
+    });
+  }
+
+  /* ── Keep the screen on during a strength session ───── */
+  // So the phone doesn't lock in the middle of a plank. Released on run and walk
+  // days and whenever the page is hidden; the browser re-asks when it's visible.
+
+  let wakeLock = null;
+  let wantAwake = false;
+
+  function keepScreenOn(on) {
+    wantAwake = on;
+    if (!("wakeLock" in navigator)) return;
+    if (!on) {
+      if (wakeLock) wakeLock.release().catch(() => {});
+      wakeLock = null;
+      return;
+    }
+    if (wakeLock || document.visibilityState !== "visible") return;
+    navigator.wakeLock.request("screen").then((lock) => {
+      wakeLock = lock;
+      lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+      if (!wantAwake) keepScreenOn(false);
+    }).catch(() => { wakeLock = null; });
   }
 
   // iPhone only lets a page make sound after a tap, so the audio is unlocked on the timer tap.
@@ -423,11 +535,87 @@
       window.scrollTo(0, 0);
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") { rollOverIfNewDay(); paintTimer(); resumeVisibleDemos(); }
-      else pauseAllDemos();
+      if (document.visibilityState === "visible") {
+        rollOverIfNewDay();
+        paintTimer();
+        resumeVisibleDemos();
+        if (wantAwake) keepScreenOn(true);
+      } else {
+        pauseAllDemos();
+      }
     });
     setInterval(rollOverIfNewDay, 60 * 1000);
   }
+
+  /* ── Offline copy ───────────────────────────────────── */
+  // sw.js saves the whole site, clips included, on the phone. Each visit asks it
+  // to fetch anything still missing; the footer shows how that's going.
+
+  const offlineEl = document.getElementById("offline-status");
+  let offlineResult = null; // the last "offline-done" report from sw.js
+
+  function setupOffline() {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) {
+      showOfflineStatus("This browser can’t keep an offline copy, so it needs the internet.");
+      return;
+    }
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      const msg = event.data || {};
+      if (msg.type === "offline-progress") {
+        showOfflineStatus("Saving for offline use… " + msg.done + " of " + msg.total + " files.", "is-saving");
+      } else if (msg.type === "offline-done") {
+        offlineResult = msg;
+        paintOfflineDone();
+      }
+    });
+    const askToSave = () =>
+      navigator.serviceWorker.ready.then((reg) => {
+        if (reg.active) reg.active.postMessage({ type: "save-offline" });
+      });
+    navigator.serviceWorker.register("sw.js").then(askToSave).catch(() => {
+      showOfflineStatus("Couldn’t set up the offline copy. It will try again next time.");
+    });
+    navigator.serviceWorker.addEventListener("controllerchange", askToSave); // a new version took over
+    window.addEventListener("online", () => { paintOfflineDone(); askToSave(); });
+    window.addEventListener("offline", paintOfflineDone);
+    // Ask the browser not to clear the saved copy when the phone runs low on space.
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+
+  function paintOfflineDone() {
+    if (!offlineResult) return;
+    if (offlineResult.failed > 0) {
+      showOfflineStatus(
+        offlineResult.failed + (offlineResult.failed === 1 ? " file" : " files") +
+        " couldn’t be saved for offline use yet. It will try again next time you’re online.", "is-warning");
+    } else if (!navigator.onLine) {
+      showOfflineStatus("You’re offline. Everything is running from the copy saved on this phone.", "is-saved");
+    } else {
+      showOfflineStatus("Saved on this phone: works offline, videos included.", "is-saved");
+    }
+  }
+
+  function showOfflineStatus(text, kind) {
+    if (!offlineEl) return;
+    offlineEl.hidden = false;
+    offlineEl.className = "offline-status" + (kind ? " " + kind : "");
+    offlineEl.textContent = text;
+  }
+
+  // A one-line hint, only in the browser (not once it's opened from the home screen).
+  function showInstallHint() {
+    const hint = document.getElementById("install-hint");
+    const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (!hint || installed) return;
+    const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    hint.textContent = iOS
+      ? "To open it like an app, even offline: in Safari tap Share, then Add to Home Screen."
+      : "To open it like an app, even offline: choose Install app or Add to Home screen in your browser’s menu.";
+    hint.hidden = false;
+  }
+
+  setupOffline();
+  showInstallHint();
 
   fetch(DATA_URL, { cache: "no-cache" })
     .then((r) => {

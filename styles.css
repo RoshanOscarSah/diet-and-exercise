@@ -348,6 +348,14 @@ main,
 }
 .round-btn:disabled { opacity: 0.35; cursor: default; }
 
+/* Every exercise ticked: + is the next thing to tap. */
+.round-btn.is-ready {
+  background: var(--rust);
+  border-color: var(--rust);
+  color: var(--paper);
+  box-shadow: 0 0 0 4px var(--paper-deep), 0 0 0 5px var(--rust);
+}
+
 .round-note {
   margin: 0 0 1.25rem;
   font-size: 0.9rem;
@@ -493,6 +501,42 @@ main,
   text-align: center;
 }
 .colophon p { margin: 0 0 0.5rem; }
+
+/* Offline copy: saving, saved, or not everything saved */
+.colophon .offline-status {
+  margin-bottom: 1rem;
+  font-style: normal;
+  color: var(--ink);
+}
+.offline-status::before { margin-right: 0.4em; }
+.offline-status.is-saving::before { content: "↓"; color: var(--rust); }
+.offline-status.is-saved::before { content: "✓"; color: var(--rust); font-weight: 600; }
+.offline-status.is-warning::before { content: "!"; color: var(--rust); font-weight: 700; }
+
+.colophon .install-hint { margin-bottom: 1rem; }
+
+/* ── Floating rest countdown ──────────────────────────── */
+
+.rest-float {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem));
+  transform: translateX(-50%);
+  min-height: var(--tap);
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1.15rem;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(46, 40, 32, 0.28);
+  cursor: pointer;
+}
+.rest-float[hidden] { display: none; }
+.rest-float b { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.rest-float.is-over { background: var(--rust-ink); }
 
 .loading, .error { padding: 3rem 0; font-style: italic; color: var(--ink-soft); }
 .error code { font-style: normal; }
