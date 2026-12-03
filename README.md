@@ -17,17 +17,23 @@ It is plain HTML, CSS and JavaScript: no framework, no build step and no server 
   - three form cues;
   - a link to its MuscleWiki form guide;
   - a large **Done** tick.
+- **Hold timer.** Held exercises, such as the plank and the side plank, get their own timer:
+  - **Start** counts down from the exercise's time.
+  - **Stop** pauses it, and **Start** carries on from where it stopped.
+  - **Reset** puts it back to full.
+  - At zero it chimes. Finishing a round resets it.
 - **The round flow:**
   - Ticking Done takes you to the next exercise.
   - After the last one, it takes you to the rounds panel.
   - Tapping **+** logs the round, clears the ticks and starts the rest timer.
-- **Rest timer.** It counts down 60 s, then chimes and vibrates. When you scroll away from the timer, a small floating countdown stays on screen.
+- **Rest timer.** It counts down 60 s, then chimes. Android phones also vibrate; iPhone doesn't let websites vibrate. When you scroll away from the timer, a small floating countdown stays on screen.
 - **Screen stays on.** During a strength session the screen doesn't lock, so it won't go dark mid-plank. Run and walk days don't do this.
-- **The week.** A list at the bottom shows the whole week. Tap any day to see its session.
+- **Numbered weeks.** Each session shows which week of the plan it is in, such as *Week 1*. A list at the bottom shows the current week, headed *The first week* for now. Tap any day to see its session.
+- **A plan that can grow.** Later weeks can change the reps, times or schedule in `exercises.json` without touching the code. See [Weeks](#weeks).
 - **Daily reset.** Ticks, rounds and the timer are saved on the phone and clear on a new day.
 - **Installable and offline.** Add it to the Home Screen and it opens full screen like an app. It keeps a full copy on the phone, clips included, so it works with no connection.
 
-## The week
+## The first week
 
 | Day | Session |
 |---|---|
@@ -43,16 +49,42 @@ It is plain HTML, CSS and JavaScript: no framework, no build step and no server 
 | Plank, 45 s | Side plank, 30 s per side |
 | Concentration curl, 12 per arm (finisher) | Concentration curl, 12 per arm (finisher) |
 
-Strength days alternate across the whole calendar, not just within a week, so one week runs A, B, A and the next runs B, A, B. The count starts at `strengthRotation.startDate` in `exercises.json`, and that day is Strength A. To swap which workout comes up today, move that date to the previous or next strength day.
+Strength days alternate across the whole calendar, not just within a week, so one week runs A, B, A and the next runs B, A, B. The count starts at `startDate` in `exercises.json`, which gets the first session in `strengthOrder` (Strength A). To swap which workout comes up today, move that date to the previous or next strength day.
+
+## Weeks
+
+The plan is counted in weeks, Monday to Sunday.
+
+- **Week 1** is the week that contains `startDate` (2 December 2026), so it runs from 30 November to 6 December. The weeks after it are numbered 2, 3, 4 and so on.
+- **The `weeks` list** in `exercises.json` is where later weeks change the plan. Each entry names its week number and what changes:
+
+  ```json
+  "weeks": [
+    { "week": 1, "name": "The first week" },
+    { "week": 3, "exercises": { "plank": { "dose": "60 s", "timer": 60 } } },
+    { "week": 5, "exercises": { "goblet-squat": { "dose": "20 reps" } } }
+  ]
+  ```
+
+  In this example the plank goes up to 60 s from week 3, and the squats go up to 20 reps from week 5.
+- **Changes carry forward.** A change stays until a later week changes it again, so the week-3 plank above stays at 60 s in weeks 4, 5 and after.
+- **What a week can change:**
+  - `exercises`: any field of an exercise, such as `dose`, `timer` or `cues`. Only the fields you list change; the rest stay as they are.
+  - `schedule`: a whole new weekly schedule, written the same way as the main `schedule`.
+  - `name`: a heading for the week list. It applies to that week only. Weeks without one are headed *Week 4* and so on.
+- **Weeks with no entry** use the plan as it stands after the last change.
+
+Changing `startDate` renumbers every week, so set it once and leave it.
 
 ## How a strength session goes
 
 1. Open the app. It shows today's circuit.
 2. Do the first exercise along with its clip, then tap **Done**. The page moves to the next exercise.
-3. After the fifth, the page moves to the rounds panel. The **+** button lights up.
-4. Tap **+**. The round is counted, the ticks clear and the 60 s rest starts.
-5. Tap **Back to the first exercise**. A floating countdown follows you.
-6. When the rest ends, the phone chimes and vibrates. Start the next round.
+3. For the plank, tap **Start** on its timer as you get into position. Tap **Stop** if you need a break, then **Start** to carry on. It chimes at zero.
+4. After the fifth exercise, the page moves to the rounds panel. The **+** button lights up.
+5. Tap **+**. The round is counted, the ticks and the plank timer reset, and the 60 s rest starts.
+6. Tap **Back to the first exercise**. A floating countdown follows you.
+7. When the rest ends, the phone chimes. Start the next round.
 
 ## Put it on your phone
 
@@ -90,7 +122,7 @@ Service workers only run on `https://` sites and on `localhost`. A plain `http:/
 |---|---|
 | `index.html` | The page shell, plus the tags that make it installable |
 | `styles.css` | The look: cream paper, dark ink, rust accents, Lora |
-| `app.js` | Picks today's session and draws it. Saves progress, runs the rest timer and the demo clips, keeps the screen on, and shows the offline status. |
+| `app.js` | Works out the week and today's session, and draws it. Saves progress, runs the timers and the demo clips, keeps the screen on, and shows the offline status. |
 | `exercises.json` | **All the workout content.** Edit this one. |
 | `sw.js` | The service worker that keeps the offline copy |
 | `manifest.json` | The app's name, icon and colours for the Home Screen |
@@ -102,29 +134,34 @@ Service workers only run on `https://` sites and on `localhost`. A plain `http:/
 The file is one script in sections, top to bottom:
 
 1. **Dates.** Uses the phone's local time.
-2. **Which session falls on a day.** The weekly schedule, plus the A/B rotation counted from `startDate`.
-3. **Saved progress.** Stored in `localStorage` under `diet-and-exercise:progress:v1` as `{ date, sessions: { id: { done, rounds } }, restEndsAt }`. When the date no longer matches today, it starts fresh.
-4. **Rendering.** Builds the session, its exercises, the rounds panel and the week list from `exercises.json`.
-5. **Interaction.**
+2. **Weeks of the plan.** Works out a day's week number from `startDate`, then builds that week's plan by applying the `weeks` entries up to it in order.
+3. **Which session falls on a day.** That week's schedule, plus the A/B rotation counted from `startDate`.
+4. **Saved progress.** Stored in `localStorage` under `diet-and-exercise:progress:v1` as `{ date, sessions: { id: { done, rounds } }, restEndsAt }`. When the date no longer matches today, it starts fresh.
+5. **Rendering.** Builds the session, its exercises (with that week's changes), the hold timers, the rounds panel and the week list.
+6. **Interaction.**
    - The Done ticks and the move to the next exercise.
-   - The round counter: **+** clears the ticks and starts the rest.
+   - The round counter: **+** clears the ticks, resets the hold timers and starts the rest.
    - Marking **+** once every exercise is done.
-6. **Demo clips.**
+7. **Demo clips.**
    - A clip downloads only when it scrolls near the screen.
    - It plays muted and inline, and pauses off screen.
    - If the phone blocks autoplay (Low Power Mode), it shows **Tap to play**.
-7. **Rest timer.**
+8. **Hold timers.** Start, Stop and Reset for exercises with a `timer`. They measure against the clock, so they stay right if the phone is slow to redraw. They aren't saved, so a reload sets them back to full.
+9. **Rest timer.**
    - It stores the time the rest ends, so a locked screen or a reload doesn't lose it.
    - The chime uses Web Audio, unlocked by your tap, because iPhone only allows sound after one.
-8. **Floating countdown.** Shown only while resting and while the real timer is off screen.
-9. **Keeping the screen on.** Uses the Screen Wake Lock API on strength days, and asks again when you come back to the app.
-10. **Offline copy.** Registers `sw.js`, shows saving progress in the footer, and shows the "Add to Home Screen" hint in the browser only.
+10. **Floating countdown.** Shown only while resting and while the real timer is off screen.
+11. **Keeping the screen on.** Uses the Screen Wake Lock API on strength days, and asks again when you come back to the app.
+12. **Offline copy.** Registers `sw.js`, shows saving progress in the footer, and shows the "Add to Home Screen" hint in the browser only.
 
 ## Editing the workouts
 
 Everything lives in `exercises.json`:
 
+These edits change the plan from the start. To change it from a later week on, put the change in `weeks` instead (see [Weeks](#weeks)).
+
 - **Change reps or time:** edit an exercise's `dose`, for example `"dose": "15 reps"`.
+- **Give an exercise a hold timer:** add `"timer"` with its length in seconds, for example `"timer": 45`. Keep `dose` in step, since `dose` is the text shown and `timer` is what the timer counts.
 - **Change form cues:** edit its `cues` list.
 - **Add an exercise:** add an entry under `exercises` with a new id, then add that id to a session's `exercises` list:
 
@@ -141,7 +178,8 @@ Everything lives in `exercises.json`:
   Put the clip at that path in `videos/`. It is saved for offline use automatically. Leave `video` out and the exercise shows only its MuscleWiki link.
 - **Mark a finisher:** add `"finisher": true` and the exercise gets a small *Finisher* tag.
 - **Change the rest time:** `restSeconds`.
-- **Change the plan:** `schedule` maps each weekday to `strength`, `run`, `walk` or a session id such as `strength-a`.
+- **Change the weekly plan:** `schedule` maps each weekday to `strength`, `run`, `walk` or a session id such as `strength-a`.
+- **Change the A/B order:** `strengthOrder` lists the sessions that `strength` days rotate through.
 - **Change a run or walk:** edit the session's `blocks`, for example `{ "label": "Run", "duration": "30 min" }`.
 
 ## Demo videos

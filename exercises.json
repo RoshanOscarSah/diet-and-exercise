@@ -2,6 +2,13 @@
   "equipment": "one 7 kg dumbbell",
   "restSeconds": 60,
 
+  "startDate": "2026-12-02",
+  "strengthOrder": ["strength-a", "strength-b"],
+
+  "weeks": [
+    { "week": 1, "name": "The first week" }
+  ],
+
   "schedule": {
     "mon": "strength",
     "tue": "run",
@@ -10,11 +17,6 @@
     "fri": "strength",
     "sat": "run",
     "sun": "walk"
-  },
-
-  "strengthRotation": {
-    "startDate": "2026-12-02",
-    "order": ["strength-a", "strength-b"]
   },
 
   "sessions": {
@@ -99,6 +101,7 @@
     "plank": {
       "name": "Plank",
       "dose": "45 s",
+      "timer": 45,
       "cues": [
         "Elbows under your shoulders, forearms flat on the floor.",
         "One straight line from head to heels; squeeze your glutes.",
@@ -155,6 +158,7 @@
     "side-plank": {
       "name": "Side plank",
       "dose": "30 s per side",
+      "timer": 30,
       "cues": [
         "Elbow directly under your shoulder, feet stacked.",
         "Lift your hips into a straight line from head to feet.",

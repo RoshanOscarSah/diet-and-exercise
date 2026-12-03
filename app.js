@@ -39,31 +39,78 @@
     return new Date(d.getFullYear(), d.getMonth(), d.getDate());
   }
 
+  function mondayOf(d) {
+    return addDays(startOfDay(d), -((d.getDay() + 6) % 7));
+  }
+
+  /* ── Weeks of the plan ──────────────────────────────── */
+  // Week 1 is the Monday-to-Sunday week that contains startDate in
+  // exercises.json, and the count goes on from there. An entry in "weeks" can
+  // give a week a name, and can change the schedule or any exercise's numbers
+  // (dose, timer, cues…). Changes carry forward until a later week changes them
+  // again; a name belongs to its own week only.
+
+  const planCache = new Map();
+
+  function weekNumberFor(day) {
+    const days = Math.round((mondayOf(day) - mondayOf(parseDateKey(data.startDate))) / 864e5);
+    return Math.floor(days / 7) + 1;
+  }
+
+  function planForWeek(n) {
+    if (planCache.has(n)) return planCache.get(n);
+    let schedule = data.schedule;
+    const exercises = {};
+    let name = n >= 1 ? "Week " + n : "Before week 1";
+    (data.weeks || [])
+      .filter((w) => w.week <= n)
+      .sort((a, b) => a.week - b.week)
+      .forEach((w) => {
+        if (w.schedule) schedule = w.schedule;
+        Object.keys(w.exercises || {}).forEach((id) => {
+          exercises[id] = Object.assign({}, exercises[id], w.exercises[id]);
+        });
+        if (w.week === n && w.name) name = w.name;
+      });
+    const plan = { number: n, name, schedule, exercises };
+    planCache.set(n, plan);
+    return plan;
+  }
+
+  function planFor(day) {
+    return planForWeek(weekNumberFor(day));
+  }
+
+  // An exercise as it stands in a given week: its base entry plus that week's changes.
+  function exerciseFor(id, plan) {
+    const base = data.exercises[id];
+    return base ? Object.assign({}, base, plan.exercises[id]) : null;
+  }
+
   /* ── Which session falls on a given day ─────────────── */
 
-  // "strength" days alternate through strengthRotation.order, counted from
-  // strengthRotation.startDate (which gets the first entry in the order).
+  // "strength" days alternate through strengthOrder, counted from startDate
+  // (which gets the first entry in the order).
+  function isStrengthDay(d) {
+    return planFor(d).schedule[DAY_KEYS[d.getDay()]] === "strength";
+  }
+
   function strengthSessionFor(day) {
-    const rot = data.strengthRotation;
-    const order = rot.order;
-    const start = parseDateKey(rot.startDate);
+    const order = data.strengthOrder;
+    const start = parseDateKey(data.startDate);
     const target = startOfDay(day);
     let count = 0;
     if (target >= start) {
-      for (let d = start; d < target; d = addDays(d, 1)) {
-        if (data.schedule[DAY_KEYS[d.getDay()]] === "strength") count++;
-      }
+      for (let d = start; d < target; d = addDays(d, 1)) if (isStrengthDay(d)) count++;
     } else {
-      for (let d = target; d < start; d = addDays(d, 1)) {
-        if (data.schedule[DAY_KEYS[d.getDay()]] === "strength") count--;
-      }
+      for (let d = target; d < start; d = addDays(d, 1)) if (isStrengthDay(d)) count--;
     }
     const n = order.length;
     return order[((count % n) + n) % n];
   }
 
   function sessionIdFor(day) {
-    const planned = data.schedule[DAY_KEYS[day.getDay()]];
+    const planned = planFor(day).schedule[DAY_KEYS[day.getDay()]];
     return planned === "strength" ? strengthSessionFor(day) : planned;
   }
 
@@ -118,9 +165,11 @@
     const id = routed || todayId;
     const isToday = id === todayId;
     const session = data.sessions[id];
+    const plan = planFor(now);
+    const weekLabel = plan.number >= 1 ? "Week " + plan.number : plan.name;
 
     let html = '<section class="session" id="session" aria-labelledby="session-title">';
-    html += '<p class="kicker">' + (isToday ? "Today’s session" : "Session") + "</p>";
+    html += '<p class="kicker">' + esc(weekLabel) + " · " + (isToday ? "Today’s session" : "Session") + "</p>";
     html += '<h1 class="session-title" id="session-title">' + esc(session.title) + "</h1>";
     if (session.summary) html += '<p class="summary">' + esc(session.summary) + "</p>";
     if (session.kind === "circuit") {
@@ -128,22 +177,23 @@
     }
     if (!isToday) html += '<a class="back-link" href="#">← Back to today’s session</a>';
 
-    html += session.kind === "circuit" ? renderCircuit(id, session) : renderBlocks(session);
+    html += session.kind === "circuit" ? renderCircuit(id, session, plan) : renderBlocks(session);
     html += "</section>";
     html += '<p class="ornament" aria-hidden="true">⁂</p>';
     html += renderWeek(now, id);
 
     teardownDemos();
+    teardownExerciseTimers();
     app.innerHTML = html;
     bindSession(id);
     paintTimer();
   }
 
-  function renderCircuit(id, session) {
+  function renderCircuit(id, session, plan) {
     const s = sessionState(id);
     let html = '<ol class="plates">';
     session.exercises.forEach((exId, i) => {
-      const ex = data.exercises[exId];
+      const ex = exerciseFor(exId, plan);
       if (!ex) return;
       const done = !!s.done[exId];
       html += '<li class="plate' + (done ? " is-done" : "") + '" id="ex-' + esc(exId) + '">';
@@ -154,6 +204,7 @@
       html += renderDemo(ex, i);
       html += '<p class="dose">' + esc(ex.dose) + "</p>";
       html += '<ol class="cues">' + ex.cues.map((c) => "<li>" + esc(c) + "</li>").join("") + "</ol>";
+      if (ex.timer > 0) html += renderExerciseTimer(exId, ex);
       html += '<label class="done"><input type="checkbox" data-ex="' + esc(exId) + '"' + (done ? " checked" : "") + ">";
       html += '<span class="done-label">' + (done ? "Done" : "Mark done") + "</span></label>";
       html += "</li>";
@@ -196,10 +247,32 @@
     return html + "</tbody></table>";
   }
 
+  // A countdown for exercises held for time (plank, side plank): Start, Stop, Reset.
+  function renderExerciseTimer(exId, ex) {
+    return (
+      '<div class="ex-timer" data-ex="' + esc(exId) + '" data-seconds="' + Number(ex.timer) + '">' +
+      '<div class="ex-timer-read"><span class="ex-timer-label">Timer</span>' +
+      '<span class="ex-timer-time" role="timer">' + clockText(ex.timer) + "</span></div>" +
+      '<div class="ex-timer-btns">' +
+      '<button type="button" class="ex-timer-go">Start</button>' +
+      '<button type="button" class="ex-timer-reset">Reset</button>' +
+      "</div></div>"
+    );
+  }
+
+  function clockText(seconds) {
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
+
   function renderWeek(now, shownId) {
-    const monday = addDays(startOfDay(now), -((now.getDay() + 6) % 7));
-    let html = '<section class="week" aria-labelledby="week-title"><h2 id="week-title">The week</h2>';
-    html += '<p class="week-note">Strength days alternate A and B. Tap a day to see its session.</p><ol class="week-list">';
+    const monday = mondayOf(now);
+    const plan = planFor(now);
+    const span = monday.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " – " +
+      addDays(monday, 6).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    let html = '<section class="week" aria-labelledby="week-title"><h2 id="week-title">' + esc(plan.name) + "</h2>";
+    const numbered = plan.number >= 1 && plan.name !== "Week " + plan.number;
+    html += '<p class="week-note">' + (numbered ? "Week " + plan.number + " · " : "") + span +
+      '. Strength days alternate A and B. Tap a day to see its session.</p><ol class="week-list">';
     WEEK_ORDER.forEach((key, i) => {
       const day = addDays(monday, i);
       const id = sessionIdFor(day);
@@ -238,6 +311,7 @@
         const step = Number(btn.dataset.round);
         s.rounds = Math.max(0, s.rounds + step);
         if (step > 0) {
+          exTimers.forEach(resetExerciseTimer); // and full timers
           s.done = {}; // a new round starts with clean ticks
           app.querySelectorAll(".done input").forEach((box) => {
             box.checked = false;
@@ -256,6 +330,7 @@
     paintRoundReady();
 
     setupDemos();
+    setupExerciseTimers();
 
     const rest = document.getElementById("rest-btn");
     if (rest) rest.addEventListener("click", toggleTimer);
@@ -361,6 +436,91 @@
   function pauseAllDemos() { demos.forEach((d) => d.video.pause()); }
   function resumeVisibleDemos() { demos.forEach((d) => { if (d.visible) startDemo(d); }); }
 
+  /* ── Exercise timers (held exercises like the plank) ── */
+  // Start counts down from the exercise's "timer" seconds. Stop pauses it, and
+  // Start again carries on from where it stopped. Reset puts it back to full.
+  // At zero it chimes and vibrates. Time is measured against the clock, so it
+  // stays right if the phone is slow to redraw. Each new round resets them.
+
+  const exTimers = new Map(); // exercise id -> { el, total, left, endsAt, over }
+  let exTick = null;
+
+  function setupExerciseTimers() {
+    app.querySelectorAll(".ex-timer").forEach((el) => {
+      const total = Number(el.dataset.seconds) * 1000;
+      const t = { el, total, left: total, endsAt: 0, over: false };
+      exTimers.set(el.dataset.ex, t);
+      el.querySelector(".ex-timer-go").addEventListener("click", () => toggleExerciseTimer(t));
+      el.querySelector(".ex-timer-reset").addEventListener("click", () => resetExerciseTimer(t));
+      paintExerciseTimer(t);
+    });
+  }
+
+  function teardownExerciseTimers() {
+    clearInterval(exTick);
+    exTick = null;
+    exTimers.clear();
+  }
+
+  function toggleExerciseTimer(t) {
+    primeAudio(); // a tap, so iPhone allows the chime later
+    if (t.endsAt) {
+      t.left = Math.max(0, t.endsAt - Date.now()); // Stop: pause where it is
+      t.endsAt = 0;
+    } else {
+      if (t.left <= 0) t.left = t.total; // finished: Start runs it again from full
+      t.over = false;
+      t.endsAt = Date.now() + t.left;
+      if (!exTick) exTick = setInterval(tickExerciseTimers, 200);
+    }
+    paintExerciseTimer(t);
+  }
+
+  function resetExerciseTimer(t) {
+    t.endsAt = 0;
+    t.left = t.total;
+    t.over = false;
+    paintExerciseTimer(t);
+  }
+
+  function tickExerciseTimers() {
+    let running = false;
+    exTimers.forEach((t) => {
+      if (!t.endsAt) return;
+      if (Date.now() >= t.endsAt) {
+        t.endsAt = 0;
+        t.left = 0;
+        t.over = true;
+        chime();
+        buzz();
+      } else {
+        running = true;
+      }
+      paintExerciseTimer(t);
+    });
+    if (!running) {
+      clearInterval(exTick);
+      exTick = null;
+    }
+  }
+
+  function paintExerciseTimer(t) {
+    const running = !!t.endsAt;
+    const left = running ? Math.max(0, t.endsAt - Date.now()) : t.left;
+    const paused = !running && !t.over && left < t.total;
+    const time = clockText(Math.ceil(left / 1000));
+    const timeEl = t.el.querySelector(".ex-timer-time");
+    if (timeEl.textContent !== time) timeEl.textContent = time;
+    t.el.querySelector(".ex-timer-label").textContent =
+      running ? "Hold" : t.over ? "Time’s up" : paused ? "Stopped" : "Timer";
+    t.el.classList.toggle("is-running", running);
+    t.el.classList.toggle("is-over", t.over);
+    const go = t.el.querySelector(".ex-timer-go");
+    go.textContent = running ? "Stop" : "Start";
+    go.setAttribute("aria-label", running ? "Stop the timer" : "Start the " + t.total / 1000 + " second timer");
+    t.el.querySelector(".ex-timer-reset").disabled = !running && !t.over && left === t.total;
+  }
+
   /* ── Rest timer ─────────────────────────────────────── */
   // The end time is stored, so the countdown survives a locked screen or reload.
 
@@ -407,8 +567,7 @@
 
   function restOver() {
     chime();
-    const tapped = !navigator.userActivation || navigator.userActivation.hasBeenActive;
-    if (navigator.vibrate && tapped) navigator.vibrate([200, 100, 200]);
+    buzz();
     overTimeout = setTimeout(() => { overTimeout = null; paintTimer(); }, 6000);
   }
 
@@ -503,6 +662,12 @@
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
     } catch (e) { audioCtx = null; }
+  }
+
+  // Vibrates where the phone allows it (Android; iPhone ignores it).
+  function buzz() {
+    const tapped = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    if (navigator.vibrate && tapped) navigator.vibrate([200, 100, 200]);
   }
 
   function chime() {
