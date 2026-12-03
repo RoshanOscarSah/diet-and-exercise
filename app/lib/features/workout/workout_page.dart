@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -71,8 +72,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
   /// screen carries on where it was, even after a partly logged round.
   static final Map<String, int> _leftOn = {};
 
-  static String _key(CheckInView view) =>
-      '${view.day.key}/${view.session?.id}';
+  static String _key(CheckInView view) => '${view.day.key}/${view.session?.id}';
 
   /// Where to pick up: past every round already logged in full, or counted
   /// on the check-in's stepper without reps.
@@ -323,14 +323,8 @@ class _WorkoutPageState extends State<WorkoutPage> {
         if (ex.video != null) ...[
           const SizedBox(height: 14),
           _Demo(controller: video, name: ex.name),
-          if (ex.videoCredit != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Clip: ${ex.videoCredit}',
-                style: lora(12, color: Palette.muted),
-              ),
-            ),
+          if (ex.videoCredit != null || ex.formGuide != null)
+            _ClipCredit(credit: ex.videoCredit, formGuide: ex.formGuide),
         ],
         if (ex.isTimed) ...[
           const SizedBox(height: 14),
@@ -693,6 +687,45 @@ class _BarButton extends StatelessWidget {
       child: filled
           ? FilledButton(onPressed: onTap, child: child)
           : OutlinedButton(onPressed: onTap, child: child),
+    );
+  }
+}
+
+/// "Clip: MuscleWiki" and a link to the exercise's MuscleWiki page, which
+/// their terms ask for wherever the clips are shown.
+class _ClipCredit extends StatelessWidget {
+  const _ClipCredit({required this.credit, required this.formGuide});
+
+  final String? credit;
+  final String? formGuide;
+
+  @override
+  Widget build(BuildContext context) {
+    final guide = formGuide;
+    return Row(
+      children: [
+        if (credit != null)
+          Expanded(
+            child: Text('Clip: $credit', style: lora(13, color: Palette.muted)),
+          )
+        else
+          const Spacer(),
+        if (guide != null)
+          TextButton.icon(
+            onPressed: () => unawaited(
+              launchUrl(Uri.parse(guide), mode: LaunchMode.externalApplication),
+            ),
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: Text(
+              'Form guide',
+              style: lora(14, weight: FontWeight.w600, color: Palette.rust),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: Palette.rust,
+              minimumSize: const Size(0, 44),
+            ),
+          ),
+      ],
     );
   }
 }

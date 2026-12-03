@@ -1,5 +1,0 @@
-# GitHub Pages serves the website only; the Flutter app source stays out.
-# The trailing slash matters: Jekyll matches excludes by prefix, so a bare
-# "app" would also drop app.js.
-exclude:
-  - app/

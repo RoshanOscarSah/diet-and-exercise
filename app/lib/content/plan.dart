@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import '../core/day.dart';
 
-/// The workout plan from exercises.json, the same file the website reads.
+/// The workout plan from exercises.json.
 ///
-/// The rules here mirror app.js on the website, so both show the same session
-/// for the same day:
+/// The rules (carried over from the retired website, so the plan reads the
+/// same as it did there):
 /// - Week 1 is the Monday-to-Sunday week that contains [startDate].
 /// - An entry in `weeks` can rename its own week and change the schedule or any
 ///   exercise's fields from that week on, until a later entry changes them.
@@ -276,6 +276,7 @@ class ExerciseDef {
     this.cues = const [],
     this.video,
     this.videoCredit,
+    this.formGuide,
   });
 
   factory ExerciseDef.fromJson(String id, Map<String, Object?> json) {
@@ -296,15 +297,16 @@ class ExerciseDef {
         for (final c in (json['cues'] as List<Object?>? ?? const []))
           c! as String,
       ],
-      // The website's "videos/x.mp4" is bundled as "assets/videos/x.mp4".
+      // exercises.json's "videos/x.mp4" is bundled as "assets/videos/x.mp4".
       video: src == null ? null : 'assets/$src',
       videoCredit: video?['credit'] as String?,
+      formGuide: json['musclewiki'] as String?,
     );
   }
 
   final String id;
 
-  /// The full name shown on the website: "Reverse lunge, dumbbell in one hand".
+  /// The full name on the workout screen: "Reverse lunge, dumbbell in one hand".
   final String name;
 
   /// "12 per leg", "45 s".
@@ -330,6 +332,10 @@ class ExerciseDef {
   /// The bundled demo clip, an asset path, or null.
   final String? video;
   final String? videoCredit;
+
+  /// The exercise's MuscleWiki page. Their clips may be shared only with a
+  /// link back, so the workout screen shows it under the clip.
+  final String? formGuide;
 
   /// Held exercises are logged in seconds.
   bool get isTimed => timer != null;
