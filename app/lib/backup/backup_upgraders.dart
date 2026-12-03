@@ -13,4 +13,8 @@ typedef BackupUpgrader = Map<String, Object?> Function(
 /// ```dart
 /// 2: (body) => body, // steps is optional, so v1 records are already valid v2
 /// ```
-final Map<int, BackupUpgrader> backupUpgraders = {};
+final Map<int, BackupUpgrader> backupUpgraders = {
+  // v2 adds an optional `health` object to day logs, so a v1 backup is
+  // already a valid v2 one.
+  2: (body) => body,
+};

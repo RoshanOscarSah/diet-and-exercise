@@ -2,6 +2,7 @@ import '../content/plan.dart';
 import '../content/targets.dart';
 import '../core/day.dart';
 import '../core/format.dart';
+import '../data/database.dart';
 import 'day_snapshot.dart';
 import 'energy.dart';
 import 'profile.dart';
@@ -105,7 +106,7 @@ RuleResult _deficit(DaySnapshot s, Profile p, Targets t) {
   if (deficit == null) {
     final missing = [
       if (!s.hasFood) 'food',
-      if (s.log?.moveKcal == null) 'Move kcal',
+      if (s.log?.move == null) 'Move kcal',
       if (s.latestWeightKg == null) 'a weight',
     ];
     return RuleResult(

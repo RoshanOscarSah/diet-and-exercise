@@ -9,6 +9,9 @@ import '../../core/format.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/parts.dart';
 import '../backup/backup_page.dart';
+import '../photos/photos_page.dart';
+import '../progress/progress_page.dart';
+import '../week/week_page.dart';
 import '../settings/settings_page.dart';
 import 'checkin_cubit.dart';
 import 'day_sections.dart';
@@ -26,6 +29,10 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   late Day _day = _today;
   bool _promptsShown = false;
+
+  /// Bumped when the app comes back to the front, so the check-in reloads
+  /// and reads Apple Health again.
+  int _resumes = 0;
 
   Services get _services => context.read<Services>();
   Day get _today => Day.of(context.read<Services>().clock.now());
@@ -46,12 +53,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Back from the background on a new day: jump to today.
-    if (state == AppLifecycleState.resumed &&
-        _day.isBefore(_today) &&
-        mounted) {
-      final wasToday = _day == _today.addDays(-1);
-      if (wasToday) setState(() => _day = _today);
-    }
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    setState(() {
+      _resumes++;
+      if (_day == _today.addDays(-1)) _day = _today;
+    });
   }
 
   Future<void> _askPrompts() async {
@@ -79,6 +85,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         await app.snoozeExportReminder();
       }
     }
+    if (state.photosDue && mounted) {
+      final first = (await _services.photos.setDays()).isEmpty;
+      if (!mounted) return;
+      final take = await askProgressPhotos(context, first: first);
+      if (!mounted) return;
+      if (take) {
+        app.photosHandled();
+        await Navigator.of(context).push(PhotosPage.route(takeNow: true));
+      } else {
+        await app.snoozePhotos();
+      }
+    }
   }
 
   void _go(int days) {
@@ -95,7 +113,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return ValueListenableBuilder<int>(
       valueListenable: _services.revision,
       builder: (context, revision, _) => BlocProvider(
-        key: ValueKey('${_day.key}-$revision'),
+        key: ValueKey('${_day.key}-$revision-$_resumes'),
         create: (_) => CheckInCubit(
           logs: _services.logs,
           foods: _services.foods,
@@ -104,7 +122,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           profile: app.profile,
           day: _day,
           clock: _services.clock,
-        )..load(),
+          health: _services.health,
+        )..start(),
         child: BlocListener<AppCubit, AppState>(
           listenWhen: (a, b) =>
               a is AppReady && b is AppReady && a.profile != b.profile,
@@ -117,6 +136,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             onPrevious: () => _go(-1),
             onNext: _day == _today ? null : () => _go(1),
             onToday: () => setState(() => _day = _today),
+            onPick: (d) {
+              if (!d.isAfter(_today)) setState(() => _day = d);
+            },
           ),
         ),
       ),
@@ -131,6 +153,7 @@ class _CheckInScaffold extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onToday,
+    required this.onPick,
   });
 
   final Day day;
@@ -138,6 +161,7 @@ class _CheckInScaffold extends StatelessWidget {
   final VoidCallback onPrevious;
   final VoidCallback? onNext;
   final VoidCallback onToday;
+  final ValueChanged<Day> onPick;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -151,6 +175,7 @@ class _CheckInScaffold extends StatelessWidget {
             onPrevious: onPrevious,
             onNext: onNext,
             onToday: onToday,
+            onPick: onPick,
             children: const [SizedBox(height: 200)],
           ),
           CheckInFailed(:final message) => _Frame(
@@ -159,6 +184,7 @@ class _CheckInScaffold extends StatelessWidget {
             onPrevious: onPrevious,
             onNext: onNext,
             onToday: onToday,
+            onPick: onPick,
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 40),
@@ -172,6 +198,7 @@ class _CheckInScaffold extends StatelessWidget {
             onPrevious: onPrevious,
             onNext: onNext,
             onToday: onToday,
+            onPick: onPick,
             subtitle: view.week.label,
             totals: _Totals(view: view),
             children: [
@@ -200,6 +227,7 @@ class _Frame extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onToday,
+    required this.onPick,
     required this.children,
     this.subtitle,
     this.totals,
@@ -210,6 +238,7 @@ class _Frame extends StatelessWidget {
   final VoidCallback onPrevious;
   final VoidCallback? onNext;
   final VoidCallback onToday;
+  final ValueChanged<Day> onPick;
   final String? subtitle;
   final Widget? totals;
   final List<Widget> children;
@@ -221,64 +250,101 @@ class _Frame extends StatelessWidget {
         : day == today.addDays(-1)
         ? 'Yesterday'
         : null;
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Previous day',
-                  iconSize: 30,
-                  onPressed: onPrevious,
-                  icon: const Icon(Icons.chevron_left, color: Palette.ink),
-                ),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: day == today ? null : onToday,
-                    child: Column(
-                      children: [
-                        Text(
-                          [?relative, ?subtitle].join(' · ').toUpperCase(),
-                          style: kicker,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          longDate(day),
-                          style: lora(22, weight: FontWeight.w600),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+    return RefreshIndicator(
+      color: Palette.rust,
+      // Pull down to read Apple Health again.
+      onRefresh: () async {
+        final cubit = context.read<CheckInCubit?>();
+        await cubit?.refreshHealth();
+      },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 4, 0),
+              child: Row(
+                children: [
+                  Expanded(child: Text('DIET & EXERCISE', style: kicker)),
+                  IconButton(
+                    tooltip: 'This week',
+                    onPressed: () async {
+                      final picked = await Navigator.of(context)
+                          .push(WeekPage.route(day));
+                      if (picked != null) onPick(picked);
+                    },
+                    icon: const Icon(
+                      Icons.calendar_view_week_outlined,
+                      color: Palette.ink,
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Next day',
-                  iconSize: 30,
-                  onPressed: onNext,
-                  icon: Icon(
-                    Icons.chevron_right,
-                    color: onNext == null ? Palette.rule : Palette.ink,
+                  IconButton(
+                    tooltip: 'Progress',
+                    onPressed: () =>
+                        Navigator.of(context).push(ProgressPage.route()),
+                    icon: const Icon(Icons.show_chart, color: Palette.ink),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Settings',
-                  onPressed: () =>
-                      Navigator.of(context).push(SettingsPage.route()),
-                  icon: const Icon(Icons.tune, color: Palette.ink),
-                ),
-              ],
+                  IconButton(
+                    tooltip: 'Settings',
+                    onPressed: () =>
+                        Navigator.of(context).push(SettingsPage.route()),
+                    icon: const Icon(Icons.tune, color: Palette.ink),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        if (totals != null) SliverToBoxAdapter(child: totals),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          sliver: SliverList.list(children: children),
-        ),
-      ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Previous day',
+                    iconSize: 30,
+                    onPressed: onPrevious,
+                    icon: const Icon(Icons.chevron_left, color: Palette.ink),
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: day == today ? null : onToday,
+                      child: Column(
+                        children: [
+                          Text(
+                            [?relative, ?subtitle].join(' · ').toUpperCase(),
+                            style: kicker,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            longDate(day),
+                            style: lora(22, weight: FontWeight.w600),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Next day',
+                    iconSize: 30,
+                    onPressed: onNext,
+                    icon: Icon(
+                      Icons.chevron_right,
+                      color: onNext == null ? Palette.rule : Palette.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (totals != null) SliverToBoxAdapter(child: totals),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverList.list(children: children),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:diet_exercise/backup/backup_folders.dart';
 import 'package:diet_exercise/backup/backup_format.dart';
 import 'package:diet_exercise/core/clock.dart';
 import 'package:diet_exercise/data/database.dart';
+import 'package:diet_exercise/data/migrations.dart';
 import 'package:diet_exercise/data/repositories/backup_repository.dart';
 import 'package:diet_exercise/data/repositories/settings_repository.dart';
 import 'package:drift/drift.dart' show Value;
@@ -52,14 +53,14 @@ void main() {
           (jsonDecode(text) as Map<String, Object?>)['manifest']!
               as Map<String, Object?>;
       expect(manifest['format'], 'diet-and-exercise-backup');
-      expect(manifest['schemaVersion'], 1);
+      expect(manifest['schemaVersion'], currentSchemaVersion);
       expect(manifest['appVersion'], isA<String>());
       expect(
         manifest['exportedAt'],
         DateTime(2026, 12, 4, 21).toUtc().toIso8601String(),
       );
       final counts = manifest['recordCounts']! as Map<String, Object?>;
-      expect(counts['dayLogs'], 2);
+      expect(counts['dayLogs'], 3);
       expect(counts['foodItems'], 13);
       expect(counts['missedSessions'], 1);
       expect(manifest['dateRange'], {'from': '2026-12-01', 'to': '2026-12-04'});
@@ -99,7 +100,7 @@ void main() {
       final preview = await otherRepo.preview(file);
       expect(
         preview.summary,
-        '${preview.data.totalRecords} records, 1 Dec 2026 – 4 Dec 2026, schema v1.',
+        '${preview.data.totalRecords} records, 1 Dec 2026 – 4 Dec 2026, schema v$currentSchemaVersion.',
       );
       await otherRepo.import(preview, ImportMode.replace);
       expect(
@@ -137,6 +138,7 @@ void main() {
       };
       expect(notes, {
         '2026-12-02': 'changed after export',
+        '2026-12-03': null,
         '2026-12-04': 'sample note',
       });
       expect(p.split(result.snapshot.path), contains('Before import'));
@@ -220,7 +222,7 @@ void main() {
       (valid['dayLogs']! as List<Object?>).removeLast();
       expect(
         await reason(jsonEncode(valid)),
-        'The manifest says 2 dayLogs but the file has 1. '
+        'The manifest says 3 dayLogs but the file has 2. '
         'The file may be cut short or edited. Nothing was imported.',
       );
     });
@@ -236,7 +238,7 @@ void main() {
       days.add(days.first);
       manifest()['recordCounts'] = {
         ...manifest()['recordCounts']! as Map<String, Object?>,
-        'dayLogs': 3,
+        'dayLogs': 4,
       };
       expect(await reason(jsonEncode(valid)), contains('twice'));
     });

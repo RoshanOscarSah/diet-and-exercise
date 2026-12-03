@@ -78,11 +78,12 @@ class LogRepository {
         await (_db.select(_db.dayLogs)
               ..where(
                 (t) =>
-                    t.weightKg.isNotNull() & t.date.isSmallerOrEqualValue(key),
+                    (t.weightKg.isNotNull() | t.healthWeightKg.isNotNull()) &
+                    t.date.isSmallerOrEqualValue(key),
               )
               ..orderBy([(t) => OrderingTerm.asc(t.date)]))
             .get();
-    return [for (final r in rows) (r.date, r.weightKg!)];
+    return [for (final r in rows) (r.date, r.weight!)];
   }
 
   double? _latestWeight(List<(String, double)> weights, String key) {
@@ -135,6 +136,22 @@ class LogRepository {
           [for (final v in row.readTable(_db.exerciseLogs).reps) ?v],
         ),
     ];
+  }
+
+  /// The earliest day with a day log or a session, or null if none.
+  Future<Day?> firstLoggedDay() async {
+    final day =
+        await (_db.select(_db.dayLogs)
+              ..orderBy([(t) => OrderingTerm.asc(t.date)])
+              ..limit(1))
+            .getSingleOrNull();
+    final session =
+        await (_db.select(_db.sessionLogs)
+              ..orderBy([(t) => OrderingTerm.asc(t.date)])
+              ..limit(1))
+            .getSingleOrNull();
+    final keys = [?day?.date, ?session?.date]..sort();
+    return keys.isEmpty ? null : Day.parse(keys.first);
   }
 
   /// The first waist measurement ever logged.

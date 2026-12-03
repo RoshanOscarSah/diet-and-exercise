@@ -9,6 +9,7 @@ import '../../backup/backup_format.dart';
 import '../../core/clock.dart';
 import '../../core/day.dart';
 import '../database.dart';
+import 'photo_repository.dart';
 import 'settings_repository.dart';
 
 enum ImportMode {
@@ -64,6 +65,7 @@ class BackupRepository {
     this.clock = const Clock(),
     this.autoBackupsKept = 7,
     this.exportReminderDays = 14,
+    this.photos,
   });
 
   final AppDatabase _db;
@@ -72,6 +74,9 @@ class BackupRepository {
   final Clock clock;
   final int autoBackupsKept;
   final int exportReminderDays;
+
+  /// Progress photos, copied by "Export everything" only.
+  final PhotoRepository? photos;
 
   Future<BackupLocation> location() => _folders.location();
 
@@ -123,8 +128,8 @@ class BackupRepository {
     return file;
   }
 
-  /// Writes a folder holding the JSON backup and a photos folder.
-  /// Progress photos arrive in phase 2; until then the photos folder is empty.
+  /// Writes a folder holding the JSON backup and a photos folder with every
+  /// progress photo. Photos are never in the JSON itself.
   Future<Directory> exportEverything() async {
     final location = await _folders.location();
     final today = Day.of(clock.now()).key;
@@ -136,7 +141,9 @@ class BackupRepository {
       File(p.join(folder.path, 'diet-and-exercise-backup-$today.json')),
       await readAll(),
     );
-    await Directory(p.join(folder.path, 'photos')).create();
+    final photosDir = Directory(p.join(folder.path, 'photos'));
+    await photosDir.create();
+    await photos?.copyAllTo(photosDir);
     await _settings.setMetaTime(
       SettingsRepository.lastManualExportAt,
       clock.now(),

@@ -1,4 +1,5 @@
 import Flutter
+import AudioToolbox
 import UIKit
 
 @main
@@ -14,6 +15,29 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BackupFolders") {
       BackupFolders.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "TimerSound") {
+      TimerSound.register(with: registrar)
+    }
+  }
+}
+
+/// The chime when a rest or hold timer ends. An alert sound vibrates too, and
+/// only vibrates when the phone is on silent.
+final class TimerSound: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(
+      name: "diet_exercise/sound", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(TimerSound(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "chime":
+      AudioServicesPlayAlertSound(SystemSoundID(1007))
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
     }
   }
 }
@@ -40,6 +64,22 @@ final class BackupFolders: NSObject, FlutterPlugin {
       DispatchQueue.global(qos: .userInitiated).async {
         let path = BackupFolders.iCloudDocumentsPath()
         DispatchQueue.main.async { result(path) }
+      }
+    case "excludeFromBackup":
+      // Progress photos stay on this phone: keep them out of iCloud and
+      // computer backups of the device.
+      guard let path = call.arguments as? String else {
+        result(FlutterError(code: "bad_args", message: "path expected", details: nil))
+        return
+      }
+      var url = URL(fileURLWithPath: path)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      do {
+        try url.setResourceValues(values)
+        result(true)
+      } catch {
+        result(FlutterError(code: "failed", message: error.localizedDescription, details: nil))
       }
     default:
       result(FlutterMethodNotImplemented)

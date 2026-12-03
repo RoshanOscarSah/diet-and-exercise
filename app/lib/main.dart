@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
@@ -9,9 +12,12 @@ import 'backup/backup_folders.dart';
 import 'content/plan.dart';
 import 'content/targets.dart';
 import 'data/database.dart';
+import 'data/health/health_source.dart';
 import 'data/repositories/backup_repository.dart';
 import 'data/repositories/food_repository.dart';
+import 'data/repositories/health_repository.dart';
 import 'data/repositories/log_repository.dart';
+import 'data/repositories/photo_repository.dart';
 import 'data/repositories/settings_repository.dart';
 
 Future<void> main() async {
@@ -35,6 +41,12 @@ Future<void> main() async {
     await rootBundle.loadString('assets/targets.json'),
   );
   final settings = SettingsRepository(db);
+  // Progress photos: private to the app, never in iCloud.
+  final photos = PhotoRepository(
+    () async => Directory(
+      p.join((await getApplicationSupportDirectory()).path, 'photos'),
+    ),
+  );
 
   runApp(
     DietExerciseApp(
@@ -51,7 +63,10 @@ Future<void> main() async {
           BackupFolders(),
           autoBackupsKept: targets.autoBackupsKept,
           exportReminderDays: targets.exportReminderDays,
+          photos: photos,
         ),
+        photos: photos,
+        health: HealthRepository(db, settings, AppleHealth()),
       ),
     ),
   );

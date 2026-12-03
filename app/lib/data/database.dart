@@ -39,6 +39,18 @@ class DayLogs extends Table {
   TextColumn get note => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
 
+  // ── From Apple Health (schema v2) ──
+  // Read-only copies of what Health had for this day when it was last read.
+  // A value typed in the check-in always wins over these; see DayLogValues.
+
+  IntColumn get healthSteps => integer().nullable()();
+  IntColumn get healthExerciseMinutes => integer().nullable()();
+  IntColumn get healthMoveKcal => integer().nullable()();
+  RealColumn get healthWeightKg => real().nullable()();
+  IntColumn get healthBedMinute => integer().nullable()();
+  IntColumn get healthWakeMinute => integer().nullable()();
+  DateTimeColumn get healthReadAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {date};
 }
@@ -195,7 +207,7 @@ class AppDatabase extends _$AppDatabase {
   /// schema, and add a backup fixture. See the README. It is a literal number
   /// because drift_dev reads it from the source; a test keeps the two equal.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -226,4 +238,29 @@ class AppDatabase extends _$AppDatabase {
           appliedAt: DateTime.now().toUtc(),
         ),
       );
+}
+
+/// The values a day counts with: what was typed in the check-in, else what
+/// Apple Health had.
+extension DayLogValues on DayLog {
+  double? get weight => weightKg ?? healthWeightKg;
+  int? get move => moveKcal ?? healthMoveKcal;
+
+  /// Bed and wake minute, typed or from Health, as a pair.
+  (int, int)? get sleep {
+    if (bedMinute != null && wakeMinute != null) {
+      return (bedMinute!, wakeMinute!);
+    }
+    if (healthBedMinute != null && healthWakeMinute != null) {
+      return (healthBedMinute!, healthWakeMinute!);
+    }
+    return null;
+  }
+
+  bool get weightFromHealth => weightKg == null && healthWeightKg != null;
+  bool get moveFromHealth => moveKcal == null && healthMoveKcal != null;
+  bool get sleepFromHealth =>
+      (bedMinute == null || wakeMinute == null) &&
+      healthBedMinute != null &&
+      healthWakeMinute != null;
 }

@@ -54,10 +54,9 @@ class DaySnapshot {
   }
 
   double? get sleepHoursValue {
-    final bed = log?.bedMinute;
-    final wake = log?.wakeMinute;
-    if (bed == null || wake == null) return null;
-    return sleepHours(bed, wake);
+    final sleep = log?.sleep;
+    if (sleep == null) return null;
+    return sleepHours(sleep.$1, sleep.$2);
   }
 
   /// Rounds actually done: the larger of the rounds count and the last round
@@ -89,7 +88,7 @@ bool completesScheduled(DaySnapshot snapshot, SessionDef? scheduled) {
 
 /// The day's estimated deficit, or null when Move, food or a weight is missing.
 double? deficitFor(DaySnapshot snapshot, Profile profile, Targets targets) {
-  final move = snapshot.log?.moveKcal;
+  final move = snapshot.log?.move;
   final weight = snapshot.latestWeightKg;
   if (move == null || weight == null || !snapshot.hasFood) return null;
   final resting = restingKcal(

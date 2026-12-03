@@ -51,6 +51,19 @@ Future<void> seedSample(AppDatabase db, {DateTime? at}) async {
     'push-up',
     Effort.failure,
   );
+  // A day where only Apple Health has the numbers (schema v2).
+  await logs.updateDay(
+    Day(2026, 12, 3),
+    DayLogsCompanion(
+      healthSteps: const Value(11250),
+      healthExerciseMinutes: const Value(62),
+      healthMoveKcal: const Value(610),
+      healthWeightKg: const Value(80.2),
+      healthBedMinute: const Value(23 * 60 + 10),
+      healthWakeMinute: const Value(6 * 60 + 40),
+      healthReadAt: Value(DateTime.utc(2026, 12, 3, 16)),
+    ),
+  );
   await logs.chooseSession(Day(2026, 12, 3), 'run');
   await logs.setDone(Day(2026, 12, 3), 'run', true);
   await logs.answerMissed(

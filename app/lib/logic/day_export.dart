@@ -68,7 +68,8 @@ class DayExport {
   final bool? fried;
   final bool? ateOut;
 
-  /// From HealthKit, in phase 3. Null until then.
+  /// Steps and exercise minutes come only from Apple Health; Move is typed
+  /// or from Health.
   final int? steps;
   final int? exerciseMinutes;
   final int? moveKcal;
@@ -269,11 +270,11 @@ DayExport buildDayExport({
 
   return DayExport(
     day: snapshot.day,
-    weightKg: log?.weightKg,
+    weightKg: log?.weight,
     waistCm: log?.waistCm,
     heightCm: profile.heightCm,
-    bedMinute: log?.bedMinute,
-    wakeMinute: log?.wakeMinute,
+    bedMinute: log?.sleep?.$1,
+    wakeMinute: log?.sleep?.$2,
     session: session,
     proteinG: snapshot.hasFood ? snapshot.proteinG : null,
     kcal: snapshot.hasFood ? snapshot.kcal : null,
@@ -283,7 +284,9 @@ DayExport buildDayExport({
     halfRice: log?.halfRice,
     fried: log?.fried,
     ateOut: log?.ateOut,
-    moveKcal: log?.moveKcal,
+    steps: log?.healthSteps,
+    exerciseMinutes: log?.healthExerciseMinutes,
+    moveKcal: log?.move,
     foodSegments: foodSegments(snapshot.food, log?.foodNote),
     missed: [for (final m in snapshot.missedAnswered) missedText(m, plan)],
     note: log?.note,

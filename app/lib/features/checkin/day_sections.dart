@@ -38,9 +38,12 @@ class BodySection extends StatelessWidget {
                 Expanded(
                   child: ValueTile(
                     label: 'Morning weight',
-                    value: log?.weightKg == null
+                    value: log?.weight == null
                         ? null
-                        : oneDecimal(log!.weightKg!),
+                        : oneDecimal(log!.weight!),
+                    footnote: log?.weightFromHealth == true
+                        ? 'from Health'
+                        : null,
                     ghost: view.snapshot.latestWeightKg == null
                         ? null
                         : oneDecimal(view.snapshot.latestWeightKg!),
@@ -51,7 +54,7 @@ class BodySection extends StatelessWidget {
                         title: 'Morning weight',
                         unit: 'kg',
                         decimal: true,
-                        initial: log?.weightKg ?? view.snapshot.latestWeightKg,
+                        initial: log?.weight ?? view.snapshot.latestWeightKg,
                       );
                       if (r is PadValue) {
                         await cubit.setWeight(r.value.toDouble());
@@ -90,18 +93,21 @@ class BodySection extends StatelessWidget {
                 Expanded(
                   child: ValueTile(
                     label: 'Watch Move',
-                    value: log?.moveKcal == null
-                        ? null
-                        : thousands(log!.moveKcal!),
+                    value: log?.move == null ? null : thousands(log!.move!),
+                    footnote: log?.moveFromHealth == true
+                        ? 'from Health'
+                        : null,
                     unit: 'kcal',
                     onTap: () async {
                       final r = await showNumberPad(
                         context,
                         title: 'Move calories',
-                        hint: 'The red ring\'s number in Fitness, for the whole day.',
+                        hint: log?.moveFromHealth == true
+                            ? 'Health says ${thousands(log!.healthMoveKcal!)}. Type a number to use yours instead; clear it to go back to Health.'
+                            : 'The red ring\'s number in Fitness, for the whole day.',
                         unit: 'kcal',
                         maxLength: 4,
-                        initial: log?.moveKcal,
+                        initial: log?.move,
                       );
                       if (r is PadValue) await cubit.setMove(r.value.round());
                       if (r is PadCleared) await cubit.setMove(null);
@@ -111,6 +117,14 @@ class BodySection extends StatelessWidget {
               ],
             ),
           ),
+          if (log?.healthSteps != null || log?.healthExerciseMinutes != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                '${[if (log?.healthSteps != null) '${thousands(log!.healthSteps!)} steps', if (log?.healthExerciseMinutes != null) '${log!.healthExerciseMinutes} min exercise'].join(' · ')}, from Apple Health',
+                style: lora(15, italic: true, color: Palette.muted),
+              ),
+            ),
           if (view.latestWaistCm != null) _WaistRatio(view: view),
         ],
       ),
@@ -215,8 +229,9 @@ class SleepSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<CheckInCubit>();
-    final bed = view.log?.bedMinute;
-    final wake = view.log?.wakeMinute;
+    final fromHealth = view.log?.sleepFromHealth == true;
+    final bed = fromHealth ? view.log!.healthBedMinute : view.log?.bedMinute;
+    final wake = fromHealth ? view.log!.healthWakeMinute : view.log?.wakeMinute;
     final hours = view.snapshot.sleepHoursValue;
     final previous = view.previousNight;
     return Section(
@@ -236,6 +251,7 @@ class SleepSection extends StatelessWidget {
                 child: ValueTile(
                   label: 'Bed, last night',
                   value: bed == null ? null : clockTime(bed),
+                  footnote: fromHealth ? 'from Health' : null,
                   ghost: previous == null ? null : clockTime(previous.$1),
                   unit: '',
                   onTap: () async {
@@ -244,7 +260,13 @@ class SleepSection extends StatelessWidget {
                       title: 'Went to bed',
                       initialMinute: bed ?? previous?.$1 ?? 23 * 60,
                     );
-                    if (m != null) await cubit.setBed(m < 0 ? null : m);
+                    if (m == null) return;
+                    // Changing one Health time keeps the other, typed.
+                    if (fromHealth && m >= 0) {
+                      await cubit.setSleep(m, wake!);
+                    } else {
+                      await cubit.setBed(m < 0 ? null : m);
+                    }
                   },
                 ),
               ),
@@ -253,6 +275,7 @@ class SleepSection extends StatelessWidget {
                 child: ValueTile(
                   label: 'Woke up',
                   value: wake == null ? null : clockTime(wake),
+                  footnote: fromHealth ? 'from Health' : null,
                   ghost: previous == null ? null : clockTime(previous.$2),
                   unit: '',
                   onTap: () async {
@@ -261,7 +284,12 @@ class SleepSection extends StatelessWidget {
                       title: 'Woke up',
                       initialMinute: wake ?? previous?.$2 ?? 6 * 60 + 30,
                     );
-                    if (m != null) await cubit.setWake(m < 0 ? null : m);
+                    if (m == null) return;
+                    if (fromHealth && m >= 0) {
+                      await cubit.setSleep(bed!, m);
+                    } else {
+                      await cubit.setWake(m < 0 ? null : m);
+                    }
                   },
                 ),
               ),

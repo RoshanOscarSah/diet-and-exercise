@@ -141,6 +141,82 @@ class $DayLogsTable extends DayLogs with TableInfo<$DayLogsTable, DayLog> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _healthStepsMeta = const VerificationMeta(
+    'healthSteps',
+  );
+  @override
+  late final GeneratedColumn<int> healthSteps = GeneratedColumn<int>(
+    'health_steps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _healthExerciseMinutesMeta =
+      const VerificationMeta('healthExerciseMinutes');
+  @override
+  late final GeneratedColumn<int> healthExerciseMinutes = GeneratedColumn<int>(
+    'health_exercise_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _healthMoveKcalMeta = const VerificationMeta(
+    'healthMoveKcal',
+  );
+  @override
+  late final GeneratedColumn<int> healthMoveKcal = GeneratedColumn<int>(
+    'health_move_kcal',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _healthWeightKgMeta = const VerificationMeta(
+    'healthWeightKg',
+  );
+  @override
+  late final GeneratedColumn<double> healthWeightKg = GeneratedColumn<double>(
+    'health_weight_kg',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _healthBedMinuteMeta = const VerificationMeta(
+    'healthBedMinute',
+  );
+  @override
+  late final GeneratedColumn<int> healthBedMinute = GeneratedColumn<int>(
+    'health_bed_minute',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _healthWakeMinuteMeta = const VerificationMeta(
+    'healthWakeMinute',
+  );
+  @override
+  late final GeneratedColumn<int> healthWakeMinute = GeneratedColumn<int>(
+    'health_wake_minute',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _healthReadAtMeta = const VerificationMeta(
+    'healthReadAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> healthReadAt = GeneratedColumn<DateTime>(
+    'health_read_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     date,
@@ -155,6 +231,13 @@ class $DayLogsTable extends DayLogs with TableInfo<$DayLogsTable, DayLog> {
     foodNote,
     note,
     updatedAt,
+    healthSteps,
+    healthExerciseMinutes,
+    healthMoveKcal,
+    healthWeightKg,
+    healthBedMinute,
+    healthWakeMinute,
+    healthReadAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -244,6 +327,69 @@ class $DayLogsTable extends DayLogs with TableInfo<$DayLogsTable, DayLog> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('health_steps')) {
+      context.handle(
+        _healthStepsMeta,
+        healthSteps.isAcceptableOrUnknown(
+          data['health_steps']!,
+          _healthStepsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('health_exercise_minutes')) {
+      context.handle(
+        _healthExerciseMinutesMeta,
+        healthExerciseMinutes.isAcceptableOrUnknown(
+          data['health_exercise_minutes']!,
+          _healthExerciseMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('health_move_kcal')) {
+      context.handle(
+        _healthMoveKcalMeta,
+        healthMoveKcal.isAcceptableOrUnknown(
+          data['health_move_kcal']!,
+          _healthMoveKcalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('health_weight_kg')) {
+      context.handle(
+        _healthWeightKgMeta,
+        healthWeightKg.isAcceptableOrUnknown(
+          data['health_weight_kg']!,
+          _healthWeightKgMeta,
+        ),
+      );
+    }
+    if (data.containsKey('health_bed_minute')) {
+      context.handle(
+        _healthBedMinuteMeta,
+        healthBedMinute.isAcceptableOrUnknown(
+          data['health_bed_minute']!,
+          _healthBedMinuteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('health_wake_minute')) {
+      context.handle(
+        _healthWakeMinuteMeta,
+        healthWakeMinute.isAcceptableOrUnknown(
+          data['health_wake_minute']!,
+          _healthWakeMinuteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('health_read_at')) {
+      context.handle(
+        _healthReadAtMeta,
+        healthReadAt.isAcceptableOrUnknown(
+          data['health_read_at']!,
+          _healthReadAtMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -301,6 +447,34 @@ class $DayLogsTable extends DayLogs with TableInfo<$DayLogsTable, DayLog> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      healthSteps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}health_steps'],
+      ),
+      healthExerciseMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}health_exercise_minutes'],
+      ),
+      healthMoveKcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}health_move_kcal'],
+      ),
+      healthWeightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}health_weight_kg'],
+      ),
+      healthBedMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}health_bed_minute'],
+      ),
+      healthWakeMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}health_wake_minute'],
+      ),
+      healthReadAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}health_read_at'],
+      ),
     );
   }
 
@@ -330,6 +504,13 @@ class DayLog extends DataClass implements Insertable<DayLog> {
   final String? foodNote;
   final String? note;
   final DateTime updatedAt;
+  final int? healthSteps;
+  final int? healthExerciseMinutes;
+  final int? healthMoveKcal;
+  final double? healthWeightKg;
+  final int? healthBedMinute;
+  final int? healthWakeMinute;
+  final DateTime? healthReadAt;
   const DayLog({
     required this.date,
     this.weightKg,
@@ -343,6 +524,13 @@ class DayLog extends DataClass implements Insertable<DayLog> {
     this.foodNote,
     this.note,
     required this.updatedAt,
+    this.healthSteps,
+    this.healthExerciseMinutes,
+    this.healthMoveKcal,
+    this.healthWeightKg,
+    this.healthBedMinute,
+    this.healthWakeMinute,
+    this.healthReadAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -379,6 +567,27 @@ class DayLog extends DataClass implements Insertable<DayLog> {
       map['note'] = Variable<String>(note);
     }
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || healthSteps != null) {
+      map['health_steps'] = Variable<int>(healthSteps);
+    }
+    if (!nullToAbsent || healthExerciseMinutes != null) {
+      map['health_exercise_minutes'] = Variable<int>(healthExerciseMinutes);
+    }
+    if (!nullToAbsent || healthMoveKcal != null) {
+      map['health_move_kcal'] = Variable<int>(healthMoveKcal);
+    }
+    if (!nullToAbsent || healthWeightKg != null) {
+      map['health_weight_kg'] = Variable<double>(healthWeightKg);
+    }
+    if (!nullToAbsent || healthBedMinute != null) {
+      map['health_bed_minute'] = Variable<int>(healthBedMinute);
+    }
+    if (!nullToAbsent || healthWakeMinute != null) {
+      map['health_wake_minute'] = Variable<int>(healthWakeMinute);
+    }
+    if (!nullToAbsent || healthReadAt != null) {
+      map['health_read_at'] = Variable<DateTime>(healthReadAt);
+    }
     return map;
   }
 
@@ -414,6 +623,27 @@ class DayLog extends DataClass implements Insertable<DayLog> {
           : Value(foodNote),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       updatedAt: Value(updatedAt),
+      healthSteps: healthSteps == null && nullToAbsent
+          ? const Value.absent()
+          : Value(healthSteps),
+      healthExerciseMinutes: healthExerciseMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(healthExerciseMinutes),
+      healthMoveKcal: healthMoveKcal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(healthMoveKcal),
+      healthWeightKg: healthWeightKg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(healthWeightKg),
+      healthBedMinute: healthBedMinute == null && nullToAbsent
+          ? const Value.absent()
+          : Value(healthBedMinute),
+      healthWakeMinute: healthWakeMinute == null && nullToAbsent
+          ? const Value.absent()
+          : Value(healthWakeMinute),
+      healthReadAt: healthReadAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(healthReadAt),
     );
   }
 
@@ -435,6 +665,15 @@ class DayLog extends DataClass implements Insertable<DayLog> {
       foodNote: serializer.fromJson<String?>(json['foodNote']),
       note: serializer.fromJson<String?>(json['note']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      healthSteps: serializer.fromJson<int?>(json['healthSteps']),
+      healthExerciseMinutes: serializer.fromJson<int?>(
+        json['healthExerciseMinutes'],
+      ),
+      healthMoveKcal: serializer.fromJson<int?>(json['healthMoveKcal']),
+      healthWeightKg: serializer.fromJson<double?>(json['healthWeightKg']),
+      healthBedMinute: serializer.fromJson<int?>(json['healthBedMinute']),
+      healthWakeMinute: serializer.fromJson<int?>(json['healthWakeMinute']),
+      healthReadAt: serializer.fromJson<DateTime?>(json['healthReadAt']),
     );
   }
   @override
@@ -453,6 +692,13 @@ class DayLog extends DataClass implements Insertable<DayLog> {
       'foodNote': serializer.toJson<String?>(foodNote),
       'note': serializer.toJson<String?>(note),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'healthSteps': serializer.toJson<int?>(healthSteps),
+      'healthExerciseMinutes': serializer.toJson<int?>(healthExerciseMinutes),
+      'healthMoveKcal': serializer.toJson<int?>(healthMoveKcal),
+      'healthWeightKg': serializer.toJson<double?>(healthWeightKg),
+      'healthBedMinute': serializer.toJson<int?>(healthBedMinute),
+      'healthWakeMinute': serializer.toJson<int?>(healthWakeMinute),
+      'healthReadAt': serializer.toJson<DateTime?>(healthReadAt),
     };
   }
 
@@ -469,6 +715,13 @@ class DayLog extends DataClass implements Insertable<DayLog> {
     Value<String?> foodNote = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? updatedAt,
+    Value<int?> healthSteps = const Value.absent(),
+    Value<int?> healthExerciseMinutes = const Value.absent(),
+    Value<int?> healthMoveKcal = const Value.absent(),
+    Value<double?> healthWeightKg = const Value.absent(),
+    Value<int?> healthBedMinute = const Value.absent(),
+    Value<int?> healthWakeMinute = const Value.absent(),
+    Value<DateTime?> healthReadAt = const Value.absent(),
   }) => DayLog(
     date: date ?? this.date,
     weightKg: weightKg.present ? weightKg.value : this.weightKg,
@@ -482,6 +735,23 @@ class DayLog extends DataClass implements Insertable<DayLog> {
     foodNote: foodNote.present ? foodNote.value : this.foodNote,
     note: note.present ? note.value : this.note,
     updatedAt: updatedAt ?? this.updatedAt,
+    healthSteps: healthSteps.present ? healthSteps.value : this.healthSteps,
+    healthExerciseMinutes: healthExerciseMinutes.present
+        ? healthExerciseMinutes.value
+        : this.healthExerciseMinutes,
+    healthMoveKcal: healthMoveKcal.present
+        ? healthMoveKcal.value
+        : this.healthMoveKcal,
+    healthWeightKg: healthWeightKg.present
+        ? healthWeightKg.value
+        : this.healthWeightKg,
+    healthBedMinute: healthBedMinute.present
+        ? healthBedMinute.value
+        : this.healthBedMinute,
+    healthWakeMinute: healthWakeMinute.present
+        ? healthWakeMinute.value
+        : this.healthWakeMinute,
+    healthReadAt: healthReadAt.present ? healthReadAt.value : this.healthReadAt,
   );
   DayLog copyWithCompanion(DayLogsCompanion data) {
     return DayLog(
@@ -499,6 +769,27 @@ class DayLog extends DataClass implements Insertable<DayLog> {
       foodNote: data.foodNote.present ? data.foodNote.value : this.foodNote,
       note: data.note.present ? data.note.value : this.note,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      healthSteps: data.healthSteps.present
+          ? data.healthSteps.value
+          : this.healthSteps,
+      healthExerciseMinutes: data.healthExerciseMinutes.present
+          ? data.healthExerciseMinutes.value
+          : this.healthExerciseMinutes,
+      healthMoveKcal: data.healthMoveKcal.present
+          ? data.healthMoveKcal.value
+          : this.healthMoveKcal,
+      healthWeightKg: data.healthWeightKg.present
+          ? data.healthWeightKg.value
+          : this.healthWeightKg,
+      healthBedMinute: data.healthBedMinute.present
+          ? data.healthBedMinute.value
+          : this.healthBedMinute,
+      healthWakeMinute: data.healthWakeMinute.present
+          ? data.healthWakeMinute.value
+          : this.healthWakeMinute,
+      healthReadAt: data.healthReadAt.present
+          ? data.healthReadAt.value
+          : this.healthReadAt,
     );
   }
 
@@ -516,7 +807,14 @@ class DayLog extends DataClass implements Insertable<DayLog> {
           ..write('ateOut: $ateOut, ')
           ..write('foodNote: $foodNote, ')
           ..write('note: $note, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('healthSteps: $healthSteps, ')
+          ..write('healthExerciseMinutes: $healthExerciseMinutes, ')
+          ..write('healthMoveKcal: $healthMoveKcal, ')
+          ..write('healthWeightKg: $healthWeightKg, ')
+          ..write('healthBedMinute: $healthBedMinute, ')
+          ..write('healthWakeMinute: $healthWakeMinute, ')
+          ..write('healthReadAt: $healthReadAt')
           ..write(')'))
         .toString();
   }
@@ -535,6 +833,13 @@ class DayLog extends DataClass implements Insertable<DayLog> {
     foodNote,
     note,
     updatedAt,
+    healthSteps,
+    healthExerciseMinutes,
+    healthMoveKcal,
+    healthWeightKg,
+    healthBedMinute,
+    healthWakeMinute,
+    healthReadAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -551,7 +856,14 @@ class DayLog extends DataClass implements Insertable<DayLog> {
           other.ateOut == this.ateOut &&
           other.foodNote == this.foodNote &&
           other.note == this.note &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.healthSteps == this.healthSteps &&
+          other.healthExerciseMinutes == this.healthExerciseMinutes &&
+          other.healthMoveKcal == this.healthMoveKcal &&
+          other.healthWeightKg == this.healthWeightKg &&
+          other.healthBedMinute == this.healthBedMinute &&
+          other.healthWakeMinute == this.healthWakeMinute &&
+          other.healthReadAt == this.healthReadAt);
 }
 
 class DayLogsCompanion extends UpdateCompanion<DayLog> {
@@ -567,6 +879,13 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
   final Value<String?> foodNote;
   final Value<String?> note;
   final Value<DateTime> updatedAt;
+  final Value<int?> healthSteps;
+  final Value<int?> healthExerciseMinutes;
+  final Value<int?> healthMoveKcal;
+  final Value<double?> healthWeightKg;
+  final Value<int?> healthBedMinute;
+  final Value<int?> healthWakeMinute;
+  final Value<DateTime?> healthReadAt;
   final Value<int> rowid;
   const DayLogsCompanion({
     this.date = const Value.absent(),
@@ -581,6 +900,13 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
     this.foodNote = const Value.absent(),
     this.note = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.healthSteps = const Value.absent(),
+    this.healthExerciseMinutes = const Value.absent(),
+    this.healthMoveKcal = const Value.absent(),
+    this.healthWeightKg = const Value.absent(),
+    this.healthBedMinute = const Value.absent(),
+    this.healthWakeMinute = const Value.absent(),
+    this.healthReadAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DayLogsCompanion.insert({
@@ -596,6 +922,13 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
     this.foodNote = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime updatedAt,
+    this.healthSteps = const Value.absent(),
+    this.healthExerciseMinutes = const Value.absent(),
+    this.healthMoveKcal = const Value.absent(),
+    this.healthWeightKg = const Value.absent(),
+    this.healthBedMinute = const Value.absent(),
+    this.healthWakeMinute = const Value.absent(),
+    this.healthReadAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : date = Value(date),
        updatedAt = Value(updatedAt);
@@ -612,6 +945,13 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
     Expression<String>? foodNote,
     Expression<String>? note,
     Expression<DateTime>? updatedAt,
+    Expression<int>? healthSteps,
+    Expression<int>? healthExerciseMinutes,
+    Expression<int>? healthMoveKcal,
+    Expression<double>? healthWeightKg,
+    Expression<int>? healthBedMinute,
+    Expression<int>? healthWakeMinute,
+    Expression<DateTime>? healthReadAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -627,6 +967,14 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
       if (foodNote != null) 'food_note': foodNote,
       if (note != null) 'note': note,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (healthSteps != null) 'health_steps': healthSteps,
+      if (healthExerciseMinutes != null)
+        'health_exercise_minutes': healthExerciseMinutes,
+      if (healthMoveKcal != null) 'health_move_kcal': healthMoveKcal,
+      if (healthWeightKg != null) 'health_weight_kg': healthWeightKg,
+      if (healthBedMinute != null) 'health_bed_minute': healthBedMinute,
+      if (healthWakeMinute != null) 'health_wake_minute': healthWakeMinute,
+      if (healthReadAt != null) 'health_read_at': healthReadAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -644,6 +992,13 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
     Value<String?>? foodNote,
     Value<String?>? note,
     Value<DateTime>? updatedAt,
+    Value<int?>? healthSteps,
+    Value<int?>? healthExerciseMinutes,
+    Value<int?>? healthMoveKcal,
+    Value<double?>? healthWeightKg,
+    Value<int?>? healthBedMinute,
+    Value<int?>? healthWakeMinute,
+    Value<DateTime?>? healthReadAt,
     Value<int>? rowid,
   }) {
     return DayLogsCompanion(
@@ -659,6 +1014,14 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
       foodNote: foodNote ?? this.foodNote,
       note: note ?? this.note,
       updatedAt: updatedAt ?? this.updatedAt,
+      healthSteps: healthSteps ?? this.healthSteps,
+      healthExerciseMinutes:
+          healthExerciseMinutes ?? this.healthExerciseMinutes,
+      healthMoveKcal: healthMoveKcal ?? this.healthMoveKcal,
+      healthWeightKg: healthWeightKg ?? this.healthWeightKg,
+      healthBedMinute: healthBedMinute ?? this.healthBedMinute,
+      healthWakeMinute: healthWakeMinute ?? this.healthWakeMinute,
+      healthReadAt: healthReadAt ?? this.healthReadAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -702,6 +1065,29 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (healthSteps.present) {
+      map['health_steps'] = Variable<int>(healthSteps.value);
+    }
+    if (healthExerciseMinutes.present) {
+      map['health_exercise_minutes'] = Variable<int>(
+        healthExerciseMinutes.value,
+      );
+    }
+    if (healthMoveKcal.present) {
+      map['health_move_kcal'] = Variable<int>(healthMoveKcal.value);
+    }
+    if (healthWeightKg.present) {
+      map['health_weight_kg'] = Variable<double>(healthWeightKg.value);
+    }
+    if (healthBedMinute.present) {
+      map['health_bed_minute'] = Variable<int>(healthBedMinute.value);
+    }
+    if (healthWakeMinute.present) {
+      map['health_wake_minute'] = Variable<int>(healthWakeMinute.value);
+    }
+    if (healthReadAt.present) {
+      map['health_read_at'] = Variable<DateTime>(healthReadAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -723,6 +1109,13 @@ class DayLogsCompanion extends UpdateCompanion<DayLog> {
           ..write('foodNote: $foodNote, ')
           ..write('note: $note, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('healthSteps: $healthSteps, ')
+          ..write('healthExerciseMinutes: $healthExerciseMinutes, ')
+          ..write('healthMoveKcal: $healthMoveKcal, ')
+          ..write('healthWeightKg: $healthWeightKg, ')
+          ..write('healthBedMinute: $healthBedMinute, ')
+          ..write('healthWakeMinute: $healthWakeMinute, ')
+          ..write('healthReadAt: $healthReadAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3769,6 +4162,13 @@ typedef $$DayLogsTableCreateCompanionBuilder = DayLogsCompanion Function({
   Value<String?> foodNote,
   Value<String?> note,
   required DateTime updatedAt,
+  Value<int?> healthSteps,
+  Value<int?> healthExerciseMinutes,
+  Value<int?> healthMoveKcal,
+  Value<double?> healthWeightKg,
+  Value<int?> healthBedMinute,
+  Value<int?> healthWakeMinute,
+  Value<DateTime?> healthReadAt,
   Value<int> rowid,
 });
 typedef $$DayLogsTableUpdateCompanionBuilder = DayLogsCompanion Function({
@@ -3784,6 +4184,13 @@ typedef $$DayLogsTableUpdateCompanionBuilder = DayLogsCompanion Function({
   Value<String?> foodNote,
   Value<String?> note,
   Value<DateTime> updatedAt,
+  Value<int?> healthSteps,
+  Value<int?> healthExerciseMinutes,
+  Value<int?> healthMoveKcal,
+  Value<double?> healthWeightKg,
+  Value<int?> healthBedMinute,
+  Value<int?> healthWakeMinute,
+  Value<DateTime?> healthReadAt,
   Value<int> rowid,
 });
 
@@ -3853,6 +4260,41 @@ class $$DayLogsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get healthSteps => $composableBuilder(
+    column: $table.healthSteps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get healthExerciseMinutes => $composableBuilder(
+    column: $table.healthExerciseMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get healthMoveKcal => $composableBuilder(
+    column: $table.healthMoveKcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get healthWeightKg => $composableBuilder(
+    column: $table.healthWeightKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get healthBedMinute => $composableBuilder(
+    column: $table.healthBedMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get healthWakeMinute => $composableBuilder(
+    column: $table.healthWakeMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get healthReadAt => $composableBuilder(
+    column: $table.healthReadAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3925,6 +4367,41 @@ class $$DayLogsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get healthSteps => $composableBuilder(
+    column: $table.healthSteps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get healthExerciseMinutes => $composableBuilder(
+    column: $table.healthExerciseMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get healthMoveKcal => $composableBuilder(
+    column: $table.healthMoveKcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get healthWeightKg => $composableBuilder(
+    column: $table.healthWeightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get healthBedMinute => $composableBuilder(
+    column: $table.healthBedMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get healthWakeMinute => $composableBuilder(
+    column: $table.healthWakeMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get healthReadAt => $composableBuilder(
+    column: $table.healthReadAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DayLogsTableAnnotationComposer
@@ -3973,6 +4450,41 @@ class $$DayLogsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get healthSteps => $composableBuilder(
+    column: $table.healthSteps,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get healthExerciseMinutes => $composableBuilder(
+    column: $table.healthExerciseMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get healthMoveKcal => $composableBuilder(
+    column: $table.healthMoveKcal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get healthWeightKg => $composableBuilder(
+    column: $table.healthWeightKg,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get healthBedMinute => $composableBuilder(
+    column: $table.healthBedMinute,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get healthWakeMinute => $composableBuilder(
+    column: $table.healthWakeMinute,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get healthReadAt => $composableBuilder(
+    column: $table.healthReadAt,
+    builder: (column) => column,
+  );
 }
 
 class $$DayLogsTableTableManager
@@ -4015,6 +4527,13 @@ class $$DayLogsTableTableManager
                 Value<String?> foodNote = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> healthSteps = const Value.absent(),
+                Value<int?> healthExerciseMinutes = const Value.absent(),
+                Value<int?> healthMoveKcal = const Value.absent(),
+                Value<double?> healthWeightKg = const Value.absent(),
+                Value<int?> healthBedMinute = const Value.absent(),
+                Value<int?> healthWakeMinute = const Value.absent(),
+                Value<DateTime?> healthReadAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DayLogsCompanion(
                 date: date,
@@ -4029,6 +4548,13 @@ class $$DayLogsTableTableManager
                 foodNote: foodNote,
                 note: note,
                 updatedAt: updatedAt,
+                healthSteps: healthSteps,
+                healthExerciseMinutes: healthExerciseMinutes,
+                healthMoveKcal: healthMoveKcal,
+                healthWeightKg: healthWeightKg,
+                healthBedMinute: healthBedMinute,
+                healthWakeMinute: healthWakeMinute,
+                healthReadAt: healthReadAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4045,6 +4571,13 @@ class $$DayLogsTableTableManager
                 Value<String?> foodNote = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 required DateTime updatedAt,
+                Value<int?> healthSteps = const Value.absent(),
+                Value<int?> healthExerciseMinutes = const Value.absent(),
+                Value<int?> healthMoveKcal = const Value.absent(),
+                Value<double?> healthWeightKg = const Value.absent(),
+                Value<int?> healthBedMinute = const Value.absent(),
+                Value<int?> healthWakeMinute = const Value.absent(),
+                Value<DateTime?> healthReadAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DayLogsCompanion.insert(
                 date: date,
@@ -4059,6 +4592,13 @@ class $$DayLogsTableTableManager
                 foodNote: foodNote,
                 note: note,
                 updatedAt: updatedAt,
+                healthSteps: healthSteps,
+                healthExerciseMinutes: healthExerciseMinutes,
+                healthMoveKcal: healthMoveKcal,
+                healthWeightKg: healthWeightKg,
+                healthBedMinute: healthBedMinute,
+                healthWakeMinute: healthWakeMinute,
+                healthReadAt: healthReadAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

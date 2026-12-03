@@ -273,11 +273,16 @@ class ExerciseDef {
     this.target,
     this.timer,
     this.finisher = false,
+    this.cues = const [],
+    this.video,
+    this.videoCredit,
   });
 
   factory ExerciseDef.fromJson(String id, Map<String, Object?> json) {
     final log = json['log'] as Map<String, Object?>? ?? const {};
     final name = json['name']! as String;
+    final video = json['video'] as Map<String, Object?>?;
+    final src = video?['src'] as String?;
     return ExerciseDef(
       id: id,
       name: name,
@@ -287,6 +292,13 @@ class ExerciseDef {
       target: (log['target'] as num?)?.toInt(),
       timer: (json['timer'] as num?)?.toInt(),
       finisher: json['finisher'] == true,
+      cues: [
+        for (final c in (json['cues'] as List<Object?>? ?? const []))
+          c! as String,
+      ],
+      // The website's "videos/x.mp4" is bundled as "assets/videos/x.mp4".
+      video: src == null ? null : 'assets/$src',
+      videoCredit: video?['credit'] as String?,
     );
   }
 
@@ -311,6 +323,13 @@ class ExerciseDef {
   /// Seconds, for held exercises such as the plank.
   final int? timer;
   final bool finisher;
+
+  /// How to do it, one line each.
+  final List<String> cues;
+
+  /// The bundled demo clip, an asset path, or null.
+  final String? video;
+  final String? videoCredit;
 
   /// Held exercises are logged in seconds.
   bool get isTimed => timer != null;

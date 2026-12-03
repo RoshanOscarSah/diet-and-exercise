@@ -16,5 +16,7 @@
   ],
 
   "exportReminderDays": 14,
-  "autoBackupsKept": 7
+  "autoBackupsKept": 7,
+
+  "photoEveryDays": 30
 }

@@ -2,6 +2,7 @@ import '../content/plan.dart';
 import '../content/targets.dart';
 import '../core/day.dart';
 import '../core/format.dart';
+import '../data/database.dart';
 import 'body.dart';
 import 'day_export.dart';
 import 'day_snapshot.dart';
@@ -42,7 +43,7 @@ String formatWeeklyReview({
 
   // Weight: averages, never single days.
   double? average(Iterable<DaySnapshot> ds) {
-    final ws = [for (final d in ds) ?d.log?.weightKg];
+    final ws = [for (final d in ds) ?d.log?.weight];
     return ws.isEmpty ? null : ws.reduce((a, b) => a + b) / ws.length;
   }
 

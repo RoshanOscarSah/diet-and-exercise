@@ -4,7 +4,7 @@ import 'database.dart';
 
 /// The schema version this build of the app writes, for both the database and
 /// backup files.
-const currentSchemaVersion = 1;
+const currentSchemaVersion = 2;
 
 /// One step of the migration runner.
 class MigrationStep {
@@ -29,4 +29,19 @@ class MigrationStep {
 ///   await m.addColumn(db.dayLogs, db.dayLogs.steps);
 /// }),
 /// ```
-final Map<int, MigrationStep> migrationSteps = {};
+final Map<int, MigrationStep> migrationSteps = {
+  2: MigrationStep('Add Apple Health values to day logs', (m, db) async {
+    final t = db.dayLogs;
+    for (final column in [
+      t.healthSteps,
+      t.healthExerciseMinutes,
+      t.healthMoveKcal,
+      t.healthWeightKg,
+      t.healthBedMinute,
+      t.healthWakeMinute,
+      t.healthReadAt,
+    ]) {
+      await m.addColumn(t, column);
+    }
+  }),
+};

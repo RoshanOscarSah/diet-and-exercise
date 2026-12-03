@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Diet & Exercise app icon: a dumbbell crossed with a leaf sprig on a
+       bookplate, in the website's paper, ink and rust. Rendered to every
+       size by tool/make_icon.sh. -->
+  <defs>
+    <radialGradient id="paper" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#F6F1E5"/>
+      <stop offset="0.7" stop-color="#EDE4D2"/>
+      <stop offset="1" stop-color="#E0D4BC"/>
+    </radialGradient>
+    <g id="leaf">
+      <path d="M0 0 C 40 -34 104 -38 150 -6 C 104 26 40 26 0 0 Z" fill="#2E2820"/>
+      <path d="M8 0 C 50 -6 96 -8 138 -6" stroke="#EDE4D2" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#paper)"/>
+
+  <!-- Bookplate frame -->
+  <rect x="84" y="84" width="856" height="856" rx="150" fill="none" stroke="#2E2820" stroke-width="12"/>
+  <rect x="112" y="112" width="800" height="800" rx="124" fill="none" stroke="#2E2820" stroke-width="4"/>
+
+  <!-- Leaf sprig, lower right to upper left, behind the dumbbell -->
+  <g transform="translate(512 512) rotate(-135)">
+    <path d="M-290 6 C -150 -8 120 -12 290 -4" stroke="#2E2820" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <use href="#leaf" transform="translate(286 -4) scale(0.9)"/>
+    <use href="#leaf" transform="translate(220 -6) rotate(-40) scale(1)"/>
+    <use href="#leaf" transform="translate(180 6) rotate(40) scale(1 -1)"/>
+    <use href="#leaf" transform="translate(130 -6) rotate(-40) scale(1)"/>
+    <use href="#leaf" transform="translate(90 6) rotate(40) scale(1 -1)"/>
+    <use href="#leaf" transform="translate(40 -6) rotate(-40) scale(0.95)"/>
+    <use href="#leaf" transform="translate(0 6) rotate(40) scale(0.95 -0.95)"/>
+    <use href="#leaf" transform="translate(-50 -6) rotate(-40) scale(0.9)"/>
+    <use href="#leaf" transform="translate(-90 6) rotate(40) scale(0.9 -0.9)"/>
+    <use href="#leaf" transform="translate(-140 -6) rotate(-40) scale(0.8)"/>
+    <use href="#leaf" transform="translate(-180 6) rotate(40) scale(0.8 -0.8)"/>
+  </g>
+
+  <!-- Dumbbell, lower left to upper right -->
+  <g transform="translate(512 512) rotate(-45)">
+    <rect x="-200" y="-22" width="400" height="44" rx="10" fill="#2E2820"/>
+    <g fill="#B8532F" stroke="#2E2820" stroke-width="12">
+      <rect x="-262" y="-150" width="80" height="300" rx="18"/>
+      <rect x="182" y="-150" width="80" height="300" rx="18"/>
+      <rect x="-318" y="-104" width="56" height="208" rx="14"/>
+      <rect x="262" y="-104" width="56" height="208" rx="14"/>
+    </g>
+    <g stroke="#EDE4D2" stroke-width="6" stroke-linecap="round" opacity="0.55">
+      <line x1="-236" y1="-120" x2="-236" y2="120"/>
+      <line x1="208" y1="-120" x2="208" y2="120"/>
+    </g>
+  </g>
+</svg>

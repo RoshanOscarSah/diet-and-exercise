@@ -6,7 +6,9 @@ import '../core/clock.dart';
 import '../data/database.dart';
 import '../data/repositories/backup_repository.dart';
 import '../data/repositories/food_repository.dart';
+import '../data/repositories/health_repository.dart';
 import '../data/repositories/log_repository.dart';
+import '../data/repositories/photo_repository.dart';
 import '../data/repositories/settings_repository.dart';
 
 /// The repositories and content the cubits are built from.
@@ -19,6 +21,8 @@ class Services {
     required this.foods,
     required this.settings,
     required this.backups,
+    required this.photos,
+    required this.health,
     this.clock = const Clock(),
   });
 
@@ -29,6 +33,8 @@ class Services {
   final FoodRepository foods;
   final SettingsRepository settings;
   final BackupRepository backups;
+  final PhotoRepository photos;
+  final HealthRepository health;
   final Clock clock;
 
   /// Bumped when the data changes underneath the screens, as after an import,

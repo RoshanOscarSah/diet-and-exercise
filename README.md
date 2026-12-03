@@ -120,18 +120,16 @@ Service workers only run on `https://` sites and on `localhost`. A plain `http:/
 
 ## The logbook app
 
-`app/` is a Flutter iOS app, **Diet & Exercise**: a personal logbook for training and food. The website stays the guide to use mid-workout; the app is where the day gets logged, checked against the rules and copied out for the coach. It is for one person on one iPhone, with no account and no server.
+`app/` is a Flutter iOS app, **Diet & Exercise**: a personal logbook for training and food, with the website's in-workout guide built in. The day gets logged, checked against the rules and copied out for the coach. It is for one person on one iPhone, with no account and no server.
 
 ### Phases
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Daily check-in, rule checks, coach exports, backup and restore | Built |
-| 2 | Charts, streaks, personal bests, progress photos | Later |
-| 3 | HealthKit, read only: steps, exercise minutes, Move, resting energy | Later |
-| 4 | The website's in-workout guide moved into the app | Later |
-
-Phase 1 ships complete before phase 2 starts.
+| 2 | Charts, streaks, personal bests, progress photos | Built |
+| 3 | Apple Health, read only: steps, exercise minutes, Move, sleep, weight | Built |
+| 4 | The website's in-workout guide moved into the app | Built |
 
 ### The daily check-in
 
@@ -142,13 +140,49 @@ One screen per day, today first. Arrows step back through earlier days. Every ta
   - **Last time: 7, 6, 5** in rust under each exercise is the number to beat.
   - Effort per exercise: Easy, About right or Hit failure.
   - Runs and walks have a single **Mark done**. **Change** logs a different session.
-- **Body.** Morning weight (one decimal), waist (weekly), and the Watch's Move calories, typed in until HealthKit arrives. Waist ÷ height is shown against the three bands, with the centimetres to the next one. Height comes from the first-launch screen, never from the repository.
-- **Sleep.** Bed and wake times; hours are worked out. **Same as the night before** fills both.
+- **Start workout** (today's circuit only) opens the [workout screen](#the-workout-screen).
+- **Body.** Morning weight (one decimal), waist (weekly), and the Watch's Move calories. With [Apple Health](#apple-health) connected, these fill in by themselves and say "from Health"; a typed value always wins. Waist ÷ height is shown against the three bands, with the centimetres to the next one. Height comes from the first-launch screen, never from the repository.
+- **Steps and exercise minutes** from Apple Health, when connected. Pull down to read Health again.
+- **Sleep.** Bed and wake times, or Health's night; hours are worked out. **Same as the night before** fills both.
 - **Food.** Quick-add chips with protein and calories. Tapping adds; the eaten list removes. Protein and calories stay large at the top against 120 g and 1,800 kcal. A free-text box takes anything else. **Edit chips** adds, changes, hides and reorders them.
 - **Diet.** Three yes/no answers: half rice, anything deep-fried, ate out or drank.
 - **Note.**
 - **Missed sessions.** On the first launch after a scheduled session with no entry, the app asks once: skipped, or did it and forgot to log; then why: travel, work, tired, unwell, no reason.
 - **Rules.** Plain ✓ or ✗ per rule, never a score: protein (with the gap), calories, deficit, scheduled session, sleep, and half rice · no fried · no eating out. A rule with nothing logged shows –. Today's session shows – until it's done.
+
+- **New best.** Under each exercise, **Best: 15** in grey, or **New best: 16 (was 15)** in rust once a round beats it.
+- The header has **Week** (the schedule), **Progress** and **Settings**.
+
+### The workout screen
+
+The website's guide, in the app. One exercise per page, swipe or **Next**:
+
+- The silent demo clip loops (tap to pause). It never stops music playing in another app.
+- Held exercises (plank, side plank) have a timer: **Start**, **Stop**, **Reset**. At zero it chimes and buzzes, or only buzzes on silent.
+- The round's cells, the same as the check-in: what's logged here is the check-in. The cell for the round you're on is outlined.
+- The cues.
+- At the bottom: the round you're on, **Rest 60 s**, and on the last exercise **Round done**, which counts the round, starts the rest and goes back to the first exercise. After the last round it says **Finish**.
+- Rest and hold timers run against the clock, so they stay right if the phone locks. The screen stays on while the workout screen is open.
+
+### The week
+
+The Monday-to-Sunday schedule: each day's session with ✓ done, ½ part done, ✗ missed, or nothing for rest and days to come. A different session logged instead is noted. Tap a day to open its check-in.
+
+### Progress
+
+- **Weight and waist** as 7-day averages: each point averages the 7 days ending on it, and a week with no measurement leaves a gap. The waist chart shows the three WHtR bands.
+- **Sessions** per week for the last 8 weeks, and the current streak of scheduled sessions done in a row.
+- **Personal bests** for each exercise, with the day set and what it beat; **NEW** for a week.
+- **Progress photos**: front, side and back, asked for every 30 days (`photoEveryDays` in targets.json; **Remind me tomorrow** snoozes). Each angle is shown side by side with last month's set, with the date and that day's weight on the photo. Long-press a photo to delete it.
+  - Photos are files in the app's private folder, named `YYYY-MM-DD_front.jpg`. They are never uploaded, never in the clipboard export or the JSON backup, and left out of the phone's iCloud backup. **Export everything** copies them into its folder; that is the only copy made.
+
+### Apple Health
+
+Settings › Apple Health › **Connect Apple Health** asks iOS for read access to steps, active energy (Move), exercise minutes, sleep and weight. The app never writes to Health.
+
+- Health values go in their own columns, so exports, rules and backups work from the database alone. A typed value is never overwritten and always wins.
+- Weight is the day's first weighing. The night's sleep is the first falling asleep to the last waking between 6 PM the evening before and 2 PM, so naps don't count.
+- iOS never tells an app what was allowed. If access is refused, nothing comes back and the app works as before. Turn types on again in the Health app: your profile › Apps › Diet & Exercise.
 
 #### The deficit
 
@@ -157,7 +191,7 @@ deficit = resting energy + Move × factor − calories eaten
 resting energy = 10 × weight + 6.25 × height − 5 × age + 5   (men; −161 for women)
 ```
 
-Resting energy is Mifflin–St Jeor from the latest weight, until HealthKit can supply Health's own figure. Apple Watch active calories run 20–40 % high, so only part of Move counts: 0.75 by default. Settings shows that factor with that explanation and lets you change it.
+Resting energy is Mifflin–St Jeor from the latest weight (typed, else Health's). Apple Watch active calories run 20–40 % high, so only part of Move counts: 0.75 by default. Settings shows that factor with that explanation and lets you change it.
 
 ### Coach exports
 
@@ -223,13 +257,13 @@ Pretty-printed JSON, readable as it is:
   "manifest": {
     "format": "diet-and-exercise-backup",
     "appVersion": "1.0.0+1",
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "exportedAt": "2026-12-04T15:00:00.000Z",
     "recordCounts": { "dayLogs": 2, "sessionLogs": 2, "exerciseLogs": 2, "foodItems": 13, "foodEntries": 2, "missedSessions": 1, "settings": 5 },
     "dateRange": { "from": "2026-12-01", "to": "2026-12-04" },
     "dataHash": "f0d7…"
   },
-  "dayLogs": [ { "date": "2026-12-02", "weightKg": 80.5, "bedTime": "22:45", "wakeTime": "06:15", "…": "…", "updatedAt": "2026-12-04T08:00:00.000Z" } ],
+  "dayLogs": [ { "date": "2026-12-02", "weightKg": 80.5, "bedTime": "22:45", "wakeTime": "06:15", "health": { "steps": 9120, "moveKcal": 640, "readAt": "2026-12-02T16:00:00.000Z" }, "…": "…", "updatedAt": "2026-12-04T08:00:00.000Z" } ],
   "sessionLogs": [ { "id": "…", "date": "2026-12-02", "sessionId": "strength-a", "rounds": 2, "done": false, "exercises": [ { "exerciseId": "push-up", "reps": [7, 6], "effort": "failure" } ] } ],
   "foodItems": [ … ],
   "foodEntries": [ … ],
@@ -242,7 +276,8 @@ Pretty-printed JSON, readable as it is:
 - A session's exercises sit inside it.
 - Fields with no value are left out.
 - `dataHash` is a SHA-256 of the records. The app uses it to tell whether anything changed since the last automatic backup.
-- `test/fixtures/backups/backup_v1.json` is a full example, with made-up numbers.
+- `health` holds what was read from Apple Health, apart from what was typed. Schema v1 backups have none and still import.
+- `test/fixtures/backups/backup_v2.json` is a full example, with made-up numbers.
 
 ### Schema changes and migrations
 
@@ -292,12 +327,13 @@ Cubits and repositories, no domain layer. Each cubit has sealed states.
 |---|---|
 | `lib/core/` | `Day` (a calendar date), the clock, number and date formats |
 | `lib/content/` | Reads `exercises.json` (weeks, A/B rotation) and `targets.json` |
-| `lib/data/` | The Drift database, migrations, and the repositories: logs, foods, settings, backups |
+| `lib/data/` | The Drift database, migrations, and the repositories: logs, foods, settings, backups, photos, Apple Health |
 | `lib/backup/` | The backup file format, its validation and upgraders, and where backups go |
 | `lib/logic/` | Plain functions: rules, deficit, WHtR, sleep, streaks, gaps, personal bests, the exports |
-| `lib/features/` | Screens and their cubits: check-in, settings, food chips, backup, first launch |
+| `lib/features/` | Screens and their cubits: check-in, workout, week, progress, photos, settings, food chips, backup, first launch |
 | `lib/ui/` | The theme (the website's paper, ink and rust, Lora) and shared widgets: keypad, time wheel, rows |
-| `ios/Runner/AppDelegate.swift` | Finds the iCloud Drive folder for backups |
+| `ios/Runner/AppDelegate.swift` | Finds the iCloud Drive folder for backups, keeps photos out of device backups, plays the timer chime |
+| `design/app-icon.svg` | The app icon. `tool/make_icon.sh` renders every iOS size from it |
 
 ### Run it
 
@@ -319,7 +355,7 @@ On the iPhone, connected by cable or on the same Wi-Fi, in release mode so it op
 fvm flutter run --release -d <iphone-name>
 ```
 
-The first device build registers the app's ID and its iCloud container with your Apple team. If Xcode asks, open `ios/Runner.xcworkspace`, choose your team under **Signing & Capabilities**, and build once from there. A free Apple account's install expires after 7 days; a paid developer account's lasts a year.
+The first device build registers the app's ID, its iCloud container and HealthKit with your Apple team. If Xcode asks, open `ios/Runner.xcworkspace`, choose your team under **Signing & Capabilities**, and build once from there. A free Apple account's install expires after 7 days; a paid developer account's lasts a year.
 
 ### Test it
 
@@ -336,10 +372,15 @@ The tests cover:
 - **Backup:** the manifest, round trip, merge and replace, undo, every rejection message, automatic backups keeping seven, the reminder.
 - **Migrations:** version numbers agree, every version has a dump and a fixture, no column is ever dropped, and every fixture still imports.
 - **Cubits:** a check-in tap updating totals, rules and export; backup errors always shown.
+- **Progress:** 7-day averages and gaps, sessions per week, bests, when photos are due and which set to compare.
+- **Apple Health:** nothing read until connected, a typed value always wins, failed or empty reads change nothing, unchanged values aren't rewritten; sleep and weight picked from Health's samples.
+- **Photos:** save, replace, delete, kept out of device backups, copied by Export everything and never in the JSON.
+- **Screens:** the workout screen's hold timer, rest timer and rounds; the week's statuses; the progress view.
+- **Timers:** counting against the clock, pause, reset, firing once.
 
 ### Privacy
 
-Body data never goes in this repository, which is public. Height, age and every logged number stay on the phone and in your own iCloud backups. The fixture and test data are made up.
+Body data never goes in this repository, which is public. Height, age and every logged number stay on the phone and in your own iCloud backups. Progress photos stay on the phone only. The fixture and test data are made up.
 
 ## Files
 

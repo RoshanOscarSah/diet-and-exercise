@@ -166,6 +166,21 @@ Map<String, Object?> _encodeData(BackupData d) {
           'foodNote': r.foodNote,
           'note': r.note,
           'updatedAt': _time(r.updatedAt),
+          'health': _orNull(
+            _compact({
+              'steps': r.healthSteps,
+              'exerciseMinutes': r.healthExerciseMinutes,
+              'moveKcal': r.healthMoveKcal,
+              'weightKg': r.healthWeightKg,
+              'bedTime': r.healthBedMinute == null
+                  ? null
+                  : clockTime(r.healthBedMinute!),
+              'wakeTime': r.healthWakeMinute == null
+                  ? null
+                  : clockTime(r.healthWakeMinute!),
+              'readAt': r.healthReadAt == null ? null : _time(r.healthReadAt!),
+            }),
+          ),
         }),
     ],
     'sessionLogs': [
@@ -259,6 +274,8 @@ Map<String, Object?> _compact(Map<String, Object?> m) => {
   for (final e in m.entries)
     if (e.value != null) e.key: e.value,
 };
+
+Map<String, Object?>? _orNull(Map<String, Object?> m) => m.isEmpty ? null : m;
 
 // ── Reading ────────────────────────────────────────────────
 
@@ -367,6 +384,7 @@ BackupData _decodeData(Map<String, Object?> body) {
   final settings = <Setting>[];
 
   for (final r in _records(body, 'dayLogs')) {
+    final h = r.optRecord('health');
     dayLogs.add(
       DayLog(
         date: r.date('date'),
@@ -381,6 +399,13 @@ BackupData _decodeData(Map<String, Object?> body) {
         foodNote: r.optString('foodNote'),
         note: r.optString('note'),
         updatedAt: r.time('updatedAt'),
+        healthSteps: h?.optNum('steps')?.round(),
+        healthExerciseMinutes: h?.optNum('exerciseMinutes')?.round(),
+        healthMoveKcal: h?.optNum('moveKcal')?.round(),
+        healthWeightKg: h?.optNum('weightKg')?.toDouble(),
+        healthBedMinute: h?.optClock('bedTime'),
+        healthWakeMinute: h?.optClock('wakeTime'),
+        healthReadAt: h?.optTime('readAt'),
       ),
     );
   }
@@ -560,6 +585,16 @@ class _Record {
     final t = v is String ? DateTime.tryParse(v) : null;
     return t?.toUtc() ??
         _bad(f, 'a time (ISO 8601, e.g. 2026-12-04T06:30:00Z)');
+  }
+
+  DateTime? optTime(String f) => json[f] == null ? null : time(f);
+
+  /// A nested object, or null when it is left out.
+  _Record? optRecord(String f) {
+    final v = json[f];
+    if (v == null) return null;
+    if (v is! Map<String, Object?>) return _bad(f, 'an object or left out');
+    return _Record('$path.$f', v);
   }
 
   int? optClock(String f) {

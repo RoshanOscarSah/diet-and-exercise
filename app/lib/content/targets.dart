@@ -12,6 +12,7 @@ class Targets {
     required this.waistToHeightBands,
     required this.exportReminderDays,
     required this.autoBackupsKept,
+    this.photoEveryDays = 30,
   });
 
   factory Targets.fromJsonString(String source) =>
@@ -46,6 +47,9 @@ class Targets {
       waistToHeightBands: bands,
       exportReminderDays: n('exportReminderDays').toInt(),
       autoBackupsKept: n('autoBackupsKept').toInt(),
+      photoEveryDays: json.containsKey('photoEveryDays')
+          ? n('photoEveryDays').toInt()
+          : 30,
     );
   }
 
@@ -67,6 +71,9 @@ class Targets {
   final List<WaistBand> waistToHeightBands;
   final int exportReminderDays;
   final int autoBackupsKept;
+
+  /// Days between progress-photo prompts.
+  final int photoEveryDays;
 }
 
 class WaistBand {

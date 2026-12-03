@@ -70,6 +70,10 @@ class SettingsRepository {
   static const lastAutoBackupHash = 'lastAutoBackupHash';
   static const lastAutoBackupAt = 'lastAutoBackupAt';
   static const lastAutoBackupError = 'lastAutoBackupError';
+  static const photosSnoozedUntil = 'photosSnoozedUntil';
+
+  /// Set once the Apple Health permission sheet has been shown.
+  static const healthConnected = 'healthConnected';
 
   Future<String?> meta(String key) async {
     final row = await (_db.select(

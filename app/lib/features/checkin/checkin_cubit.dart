@@ -8,10 +8,12 @@ import '../../core/day.dart';
 import '../../core/safe_emit.dart';
 import '../../data/database.dart';
 import '../../data/repositories/food_repository.dart';
+import '../../data/repositories/health_repository.dart';
 import '../../data/repositories/log_repository.dart';
 import '../../logic/day_export.dart';
 import '../../logic/day_snapshot.dart';
 import '../../logic/profile.dart';
+import '../../logic/progress.dart';
 import '../../logic/rules.dart';
 import '../../logic/weekly_review.dart';
 
@@ -54,6 +56,7 @@ class CheckInView {
     required this.latestWaistCm,
     required this.profile,
     required this.targets,
+    this.bestBefore = const {},
   });
 
   final Day day;
@@ -83,6 +86,9 @@ class CheckInView {
   final Profile profile;
   final Targets targets;
 
+  /// Each exercise's best single round before this day, for "New best".
+  final Map<String, int> bestBefore;
+
   bool get isToday => day == today;
   DayLog? get log => snapshot.log;
 }
@@ -97,6 +103,7 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
     required this._profile,
     required this.day,
     this._clock = const Clock(),
+    this._health,
   }) : super(const CheckInLoading());
 
   final LogRepository _logs;
@@ -105,6 +112,7 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
   final Targets _targets;
   Profile _profile;
   final Clock _clock;
+  final HealthRepository? _health;
   final Day day;
 
   Day get _today => Day.of(_clock.now());
@@ -112,6 +120,20 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
   void profileChanged(Profile profile) {
     _profile = profile;
     load();
+  }
+
+  /// Shows the day straight away, then reads Apple Health (if connected)
+  /// and shows it again with what Health had.
+  Future<void> start() async {
+    await load();
+    await refreshHealth();
+  }
+
+  /// Reads this day (and the night before it) from Apple Health again.
+  Future<void> refreshHealth() async {
+    final health = _health;
+    if (health == null) return;
+    if (await health.refresh(day)) await load();
   }
 
   Future<void> load() async {
@@ -128,8 +150,11 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
           : await _logs.lastTime(session.id, day);
       final waists = await _logs.snapshots(day.addDays(-60), day);
       final latestWaist = [for (final s in waists) ?s.log?.waistCm].lastOrNull;
-      final bed = previous.log?.bedMinute;
-      final wake = previous.log?.wakeMinute;
+      final bests = bestsByExercise(
+        await _logs.exerciseHistory(day.addDays(-1)),
+      );
+      final bed = previous.log?.sleep?.$1;
+      final wake = previous.log?.sleep?.$2;
       safeEmit(
         CheckInReady(
           CheckInView(
@@ -157,6 +182,7 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
             latestWaistCm: latestWaist,
             profile: _profile,
             targets: _targets,
+            bestBefore: {for (final b in bests.values) b.exerciseId: b.value},
           ),
         ),
       );

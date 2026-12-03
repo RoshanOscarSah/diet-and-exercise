@@ -141,3 +141,33 @@ Future<bool> askExportReminder(BuildContext context) async {
   );
   return answer ?? false;
 }
+
+/// The monthly progress-photo prompt. True means "take them now".
+Future<bool> askProgressPhotos(
+  BuildContext context, {
+  required bool first,
+}) async {
+  final answer = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      title: Text(first ? 'Progress photos' : 'Monthly photos are due'),
+      content: Text(
+        first
+            ? 'Take a front, side and back photo now, to compare against each month. They stay on this phone.'
+            : 'It has been a month since the last photos. Same place, same light, first thing in the morning.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Remind me tomorrow'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Take them now'),
+        ),
+      ],
+    ),
+  );
+  return answer ?? false;
+}

@@ -1,0 +1,293 @@
+{
+  "manifest": {
+    "format": "diet-and-exercise-backup",
+    "appVersion": "1.0.0+1",
+    "schemaVersion": 2,
+    "exportedAt": "2026-12-04T15:00:00.000Z",
+    "recordCounts": {
+      "dayLogs": 3,
+      "sessionLogs": 2,
+      "exerciseLogs": 2,
+      "foodItems": 13,
+      "foodEntries": 2,
+      "missedSessions": 1,
+      "settings": 5
+    },
+    "dateRange": {
+      "from": "2026-12-01",
+      "to": "2026-12-04"
+    },
+    "dataHash": "40ad9978ad80af4f7c59a432f37a9140d298cd9e8f0d5d570d8a631ec69cec15"
+  },
+  "dayLogs": [
+    {
+      "date": "2026-12-02",
+      "weightKg": 80.5,
+      "waistCm": 90.0,
+      "bedTime": "22:45",
+      "wakeTime": "06:15",
+      "moveKcal": 500,
+      "halfRice": true,
+      "fried": false,
+      "ateOut": false,
+      "foodNote": "green tea; momo, 4 pieces",
+      "note": "sample note",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "date": "2026-12-03",
+      "updatedAt": "2026-12-04T08:00:00.000Z",
+      "health": {
+        "steps": 11250,
+        "exerciseMinutes": 62,
+        "moveKcal": 610,
+        "weightKg": 80.2,
+        "bedTime": "23:10",
+        "wakeTime": "06:40",
+        "readAt": "2026-12-03T16:00:00.000Z"
+      }
+    },
+    {
+      "date": "2026-12-04",
+      "weightKg": 80.5,
+      "waistCm": 90.0,
+      "bedTime": "22:45",
+      "wakeTime": "06:15",
+      "moveKcal": 500,
+      "halfRice": true,
+      "fried": false,
+      "ateOut": false,
+      "foodNote": "green tea; momo, 4 pieces",
+      "note": "sample note",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "sessionLogs": [
+    {
+      "id": "2c83333770af4f2524783418f2f82928",
+      "date": "2026-12-02",
+      "sessionId": "strength-a",
+      "rounds": 2,
+      "done": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z",
+      "exercises": [
+        {
+          "exerciseId": "plank",
+          "reps": [
+            45
+          ],
+          "updatedAt": "2026-12-04T08:00:00.000Z"
+        },
+        {
+          "exerciseId": "push-up",
+          "reps": [
+            7,
+            6
+          ],
+          "effort": "failure",
+          "updatedAt": "2026-12-04T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "c31967d5e8ac2c8782009271795c9052",
+      "date": "2026-12-03",
+      "sessionId": "run",
+      "rounds": 0,
+      "done": true,
+      "updatedAt": "2026-12-04T08:00:00.000Z",
+      "exercises": []
+    }
+  ],
+  "foodItems": [
+    {
+      "id": "seed-scoop",
+      "name": "1 scoop protein in water",
+      "shortName": "scoop",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "sortOrder": 0,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-banana",
+      "name": "Banana",
+      "shortName": "banana",
+      "proteinG": 1.0,
+      "kcal": 105,
+      "sortOrder": 1,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chana",
+      "name": "Roasted chana, 40 g",
+      "shortName": "chana",
+      "proteinG": 8.0,
+      "kcal": 160,
+      "sortOrder": 2,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-eggs-2",
+      "name": "2 boiled eggs",
+      "shortName": "2 eggs",
+      "proteinG": 12.0,
+      "kcal": 140,
+      "sortOrder": 3,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-eggs-3",
+      "name": "3 boiled eggs",
+      "shortName": "3 eggs",
+      "proteinG": 18.0,
+      "kcal": 210,
+      "sortOrder": 4,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-veg-khana",
+      "name": "Veg khana, half rice + dal",
+      "shortName": "veg khana half rice",
+      "proteinG": 18.0,
+      "kcal": 480,
+      "sortOrder": 5,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chicken-khana",
+      "name": "Chicken khana, half rice",
+      "shortName": "chicken khana half rice",
+      "proteinG": 40.0,
+      "kcal": 550,
+      "sortOrder": 6,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chicken",
+      "name": "Chicken 150 g",
+      "shortName": "chicken 150 g",
+      "proteinG": 45.0,
+      "kcal": 250,
+      "sortOrder": 7,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fish",
+      "name": "Fish 150 g",
+      "shortName": "fish 150 g",
+      "proteinG": 32.0,
+      "kcal": 220,
+      "sortOrder": 8,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-soya",
+      "name": "Soya chunks, 100 g dry",
+      "shortName": "soya 100 g",
+      "proteinG": 52.0,
+      "kcal": 345,
+      "sortOrder": 9,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-tuna",
+      "name": "Canned tuna, 1 tin",
+      "shortName": "tuna",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "sortOrder": 10,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fruit",
+      "name": "Mixed fruit, half plate",
+      "shortName": "fruit",
+      "proteinG": 1.0,
+      "kcal": 110,
+      "sortOrder": 11,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-mohi",
+      "name": "Glass of mohi",
+      "shortName": "mohi",
+      "proteinG": 4.0,
+      "kcal": 80,
+      "sortOrder": 12,
+      "archived": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "foodEntries": [
+    {
+      "id": "8545bb8fc289e2feb9581af3ffa4dcf7",
+      "date": "2026-12-02",
+      "foodItemId": "seed-scoop",
+      "name": "scoop",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "eatenAt": "2026-12-02T06:15:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "9d3b8bd6b5fa3c14cfbcf17d31ff37ae",
+      "date": "2026-12-04",
+      "foodItemId": "seed-scoop",
+      "name": "scoop",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "eatenAt": "2026-12-04T08:00:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "missedSessions": [
+    {
+      "date": "2026-12-01",
+      "sessionId": "run",
+      "kind": "skipped",
+      "reason": "work",
+      "answeredAt": "2026-12-04T08:00:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "settings": [
+    {
+      "key": "activeEnergyFactor",
+      "value": 0.7,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "age",
+      "value": 40,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "heightCm",
+      "value": 175.0,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "sex",
+      "value": "female",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "startDate",
+      "value": "2026-12-02",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ]
+}

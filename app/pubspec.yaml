@@ -42,6 +42,10 @@ dependencies:
   crypto: ^3.0.8
   intl: ^0.20.3
   path: ^1.9.1
+  image_picker: ^1.2.4
+  health: ^14.0.0
+  video_player: ^2.14.1
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +75,9 @@ flutter:
     - assets/exercises.json
     # Rule targets. Edit this file to change a target; no code change needed.
     - assets/targets.json
+    # Linked to ../videos, the website's demo clips (MuscleWiki), so there is
+    # one copy of each.
+    - assets/videos/
 
   fonts:
     - family: Lora

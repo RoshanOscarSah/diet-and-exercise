@@ -28,6 +28,14 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>To take your monthly progress photos. They stay in the app on this phone.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>To fill in steps, Move calories, exercise minutes, sleep and weight in your daily check-in. Nothing is written to Health.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>The app never writes to Health; this is required by iOS alongside read access.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To pick a progress photo you already took. It is copied into the app and stays on this phone.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.com.roshanoscarsah.dietexercise</key>

@@ -6,6 +6,7 @@ import '../core/safe_emit.dart';
 import '../data/database.dart';
 import '../data/repositories/settings_repository.dart';
 import '../logic/profile.dart';
+import '../logic/progress.dart';
 import '../logic/sessions_history.dart';
 import 'services.dart';
 
@@ -29,6 +30,7 @@ class AppReady extends AppState {
     required this.profile,
     required this.missedDays,
     required this.exportReminderDue,
+    this.photosDue = false,
   });
 
   final Profile profile;
@@ -37,14 +39,19 @@ class AppReady extends AppState {
   final List<Day> missedDays;
   final bool exportReminderDue;
 
+  /// Progress photos are a month old (or were never taken): ask once.
+  final bool photosDue;
+
   AppReady copyWith({
     Profile? profile,
     List<Day>? missedDays,
     bool? exportReminderDue,
+    bool? photosDue,
   }) => AppReady(
     profile: profile ?? this.profile,
     missedDays: missedDays ?? this.missedDays,
     exportReminderDue: exportReminderDue ?? this.exportReminderDue,
+    photosDue: photosDue ?? this.photosDue,
   );
 }
 
@@ -89,7 +96,42 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
     profile: profile,
     missedDays: await _missedDays(profile),
     exportReminderDue: await _services.backups.exportReminderDue(),
+    photosDue: await _photosDue(),
   );
+
+  Future<bool> _photosDue() async {
+    try {
+      final days = await _services.photos.setDays();
+      final snoozed = Day.tryParse(
+        await _services.settings.meta(SettingsRepository.photosSnoozedUntil),
+      );
+      return photosDue(
+        latestSet: days.lastOrNull,
+        today: Day.of(_services.clock.now()),
+        everyDays: _services.targets.photoEveryDays,
+        snoozedUntil: snoozed,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// "Remind me tomorrow" on the photo prompt.
+  Future<void> snoozePhotos() async {
+    final tomorrow = Day.of(_services.clock.now()).addDays(1);
+    await _services.settings.setMeta(
+      SettingsRepository.photosSnoozedUntil,
+      tomorrow.key,
+    );
+    _clearPhotos();
+  }
+
+  void photosHandled() => _clearPhotos();
+
+  void _clearPhotos() {
+    final s = state;
+    if (s is AppReady) safeEmit(s.copyWith(photosDue: false));
+  }
 
   Future<List<Day>> _missedDays(Profile profile) async {
     final today = Day.of(_services.clock.now());

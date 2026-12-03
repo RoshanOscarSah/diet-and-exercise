@@ -204,6 +204,7 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
           ),
+          const _HealthSection(),
           Section(
             title: 'Data',
             child: Column(
@@ -274,4 +275,118 @@ class _Link extends StatelessWidget {
     trailing: const Icon(Icons.chevron_right),
     onTap: onTap,
   );
+}
+
+/// Apple Health: connect, read again, or stop reading. Read-only.
+class _HealthSection extends StatefulWidget {
+  const _HealthSection();
+
+  @override
+  State<_HealthSection> createState() => _HealthSectionState();
+}
+
+class _HealthSectionState extends State<_HealthSection> {
+  bool? _connected;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final c = await context.read<Services>().health.connected();
+    if (mounted) setState(() => _connected = c);
+  }
+
+  Future<void> _run(Future<void> Function() action, String done) async {
+    final services = context.read<Services>();
+    setState(() => _busy = true);
+    try {
+      await action();
+      services.dataReplaced();
+      if (mounted) showNotice(context, done);
+    } catch (e) {
+      if (mounted) showNotice(context, 'Apple Health couldn\'t be read: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _check();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final health = context.read<Services>().health;
+    final connected = _connected;
+    return Section(
+      title: 'Apple Health',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            connected == true
+                ? 'Reading Apple Health.'
+                : 'Not connected. Weight, Move and sleep are typed by hand.',
+            style: lora(18, weight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'The app reads steps, Move calories, exercise minutes, sleep and '
+            'weight. It never writes to Health. Health values fill in what '
+            'you haven\'t typed; anything you type always wins.',
+            style: lora(15, color: Palette.muted),
+          ),
+          const SizedBox(height: 12),
+          if (connected == false)
+            SizedBox(
+              height: tapSize,
+              child: FilledButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(
+                        health.connect,
+                        'Connected. Today is read from Health.',
+                      ),
+                child: const Text('Connect Apple Health'),
+              ),
+            ),
+          if (connected == true) ...[
+            SizedBox(
+              height: tapSize,
+              child: OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                        final services = context.read<Services>();
+                        final today = Day.of(services.clock.now());
+                        if (!await health.refresh(today)) {
+                          throw 'nothing came back';
+                        }
+                      }, 'Today read from Health again.'),
+                child: const Text('Read Health now'),
+              ),
+            ),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => _run(
+                      health.disconnect,
+                      'Stopped. Values already read stay in your log.',
+                    ),
+              child: const Text('Stop reading Health'),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            'Health never tells an app what you allowed. If a value never '
+            'appears, turn it on in the Health app: your profile picture › '
+            'Apps › Diet & Exercise. If access was refused, the app works '
+            'as before.',
+            style: lora(14, italic: true, color: Palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
 }

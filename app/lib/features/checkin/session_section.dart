@@ -8,6 +8,7 @@ import '../../data/database.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/number_pad.dart';
 import '../../ui/widgets/parts.dart';
+import '../workout/workout_page.dart';
 import 'checkin_cubit.dart';
 
 /// The session: which one, rounds, reps per round, effort, and last time's
@@ -68,6 +69,22 @@ class SessionSection extends StatelessWidget {
           ),
         ],
       ),
+      if (view.isToday) ...[
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 64,
+          child: FilledButton.icon(
+            onPressed: () =>
+                Navigator.of(context).push(WorkoutPage.route(context)),
+            icon: const Icon(Icons.play_arrow_rounded, size: 30),
+            label: Text(
+              view.snapshot.roundsDone == 0
+                  ? 'Start workout'
+                  : 'Carry on with the workout',
+            ),
+          ),
+        ),
+      ],
       const SizedBox(height: 10),
       _RoundsStepper(
         rounds: rounds,
@@ -75,12 +92,13 @@ class SessionSection extends StatelessWidget {
         onChanged: cubit.setRounds,
       ),
       for (final ex in view.exercises)
-        _ExerciseRow(
+        ExerciseRow(
           exercise: ex,
           columns: columns,
           values: view.snapshot.exerciseLog(ex.id)?.reps ?? const [],
           lastValues: last?.reps[ex.id],
           effort: view.snapshot.exerciseLog(ex.id)?.effort,
+          best: view.bestBefore[ex.id],
         ),
     ];
   }
@@ -235,13 +253,17 @@ class _RoundsStepper extends StatelessWidget {
 ///
 /// An empty cell shows last time's number faintly. One tap takes it; a tap on
 /// a filled cell opens the keypad to change it.
-class _ExerciseRow extends StatelessWidget {
-  const _ExerciseRow({
+class ExerciseRow extends StatelessWidget {
+  const ExerciseRow({
+    super.key,
     required this.exercise,
     required this.columns,
     required this.values,
     required this.lastValues,
     required this.effort,
+    this.best,
+    this.showHeader = true,
+    this.currentRound,
   });
 
   final ExerciseDef exercise;
@@ -249,6 +271,15 @@ class _ExerciseRow extends StatelessWidget {
   final List<int?> values;
   final List<int?>? lastValues;
   final Effort? effort;
+
+  /// The best single round before this day; null if never logged.
+  final int? best;
+
+  /// The workout screen shows the name and dose itself.
+  final bool showHeader;
+
+  /// The round the workout screen is on: its empty cell is outlined.
+  final int? currentRound;
 
   int? _ghost(int round) {
     final last = lastValues;
@@ -263,29 +294,40 @@ class _ExerciseRow extends StatelessWidget {
     final cubit = context.read<CheckInCubit>();
     final unit = exercise.isTimed ? 's' : '';
     final last = [for (final v in lastValues ?? const <int?>[]) ?v];
+    final today = [for (final v in values) ?v];
+    final top = today.isEmpty ? null : today.reduce((a, b) => a > b ? a : b);
+    final beaten = best != null && top != null && top > best!;
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(
-                  exercise.logName,
-                  style: lora(20, weight: FontWeight.w600),
+          if (showHeader)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(
+                    exercise.logName,
+                    style: lora(20, weight: FontWeight.w600),
+                  ),
                 ),
-              ),
-              Text(exercise.dose, style: lora(15, color: Palette.muted)),
-            ],
-          ),
+                Text(exercise.dose, style: lora(15, color: Palette.muted)),
+              ],
+            ),
           if (last.isNotEmpty)
             Text(
               'Last time: ${last.join(', ')}${exercise.isTimed ? ' s' : ''}',
               style: lora(17, weight: FontWeight.w600, color: Palette.rust),
             ),
+          if (beaten)
+            Text(
+              'New best: $top$unit (was $best$unit)',
+              style: lora(16, weight: FontWeight.w700, color: Palette.rust),
+            )
+          else if (best != null)
+            Text('Best: $best$unit', style: lora(15, color: Palette.muted)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -297,6 +339,7 @@ class _ExerciseRow extends StatelessWidget {
                     value: round < values.length ? values[round] : null,
                     ghost: _ghost(round),
                     unit: unit,
+                    current: round == currentRound,
                     onTake: (v) => cubit.setReps(exercise.id, round, v),
                     onEdit: () async {
                       final current = round < values.length
@@ -353,8 +396,10 @@ class _RepCell extends StatelessWidget {
     required this.unit,
     required this.onTake,
     required this.onEdit,
+    this.current = false,
   });
 
+  final bool current;
   final int round;
   final int? value;
   final int? ghost;
@@ -377,8 +422,12 @@ class _RepCell extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(6),
             side: BorderSide(
-              color: filled ? Palette.ink : Palette.rule,
-              width: 1.5,
+              color: filled
+                  ? Palette.ink
+                  : current
+                  ? Palette.rust
+                  : Palette.rule,
+              width: current && !filled ? 2.5 : 1.5,
             ),
           ),
           child: InkWell(
