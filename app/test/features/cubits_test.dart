@@ -5,6 +5,7 @@ import 'package:diet_exercise/backup/backup_folders.dart';
 import 'package:diet_exercise/backup/backup_format.dart';
 import 'package:diet_exercise/core/clock.dart';
 import 'package:diet_exercise/core/day.dart';
+import 'package:diet_exercise/data/database.dart';
 import 'package:diet_exercise/data/repositories/backup_repository.dart';
 import 'package:diet_exercise/data/repositories/food_repository.dart';
 import 'package:diet_exercise/data/repositories/log_repository.dart';
@@ -56,7 +57,7 @@ void main() {
           'reverse-lunge',
           2,
           12,
-        ); // round 3 raises rounds to 3
+        ); // round 3 counts three rounds done, filling the empty ones
         await cubit.setWeight(70.4);
         view = (cubit.state as CheckInReady).view;
         expect(view.snapshot.proteinG, 25);
@@ -73,13 +74,82 @@ void main() {
             'CHECK-IN 2026-12-04',
             'Weight 70.4 kg',
             'Session: Strength B — 3 rounds',
-            '  Reverse lunge 12',
+            '  Reverse lunge 12/12/12',
             'Protein 25 g · Calories 120 (target 120 / 1,800)',
             'Food: scoop',
           ]),
         );
       },
     );
+
+    test('a round counted done takes the numbers its empty cells show, '
+        'keeps what was entered, and leaves push-ups to be typed', () async {
+      // Wednesday 2 Dec (Strength A), filled in the next day as on the
+      // phone: an effort, push-ups typed for two rounds, one press changed.
+      final db = memoryDb();
+      addTearDown(db.close);
+      final clock = FixedClock(DateTime(2026, 12, 3, 20));
+      final foods = FoodRepository(db, clock: clock);
+      await foods.seedIfEmpty();
+      final cubit = CheckInCubit(
+        logs: LogRepository(db, clock: clock),
+        foods: foods,
+        plan: plan,
+        targets: targets,
+        profile: profile,
+        day: Day(2026, 12, 2),
+        clock: clock,
+      );
+      addTearDown(cubit.close);
+      await cubit.load();
+      var view = (cubit.state as CheckInReady).view;
+      expect(view.session?.id, 'strength-a');
+      List<int?> reps(String id) =>
+          view.snapshot.exerciseLog(id)?.reps ?? const [];
+
+      await cubit.setEffort('goblet-squat', Effort.failure);
+      await cubit.setReps('push-up', 0, 10);
+      await cubit.setReps('push-up', 1, 9); // the count goes to 2
+      await cubit.setReps('one-arm-overhead-press', 0, 10);
+
+      view = (cubit.state as CheckInReady).view;
+      expect(view.snapshot.roundsDone, 2);
+      expect(reps('goblet-squat'), [15, 15]);
+      expect(view.snapshot.exerciseLog('goblet-squat')?.effort, Effort.failure);
+      expect(reps('push-up'), [10, 9]);
+      expect(reps('one-arm-overhead-press'), [10, 12]);
+      expect(reps('plank'), [45, 45]);
+      expect(reps('concentration-curl'), [12, 12]);
+
+      final text = await cubit.dayText();
+      expect(
+        text.split('\n'),
+        containsAllInOrder([
+          'Session: Strength A — 2 rounds',
+          '  Goblet squat 15/15',
+          '  Push-ups 10/9',
+          '  One-arm overhead press 10/12',
+          '  Plank 45/45 s',
+          '  Concentration curl 12/12',
+        ]),
+      );
+
+      // Lowering the count changes nothing that was entered, and a cleared
+      // value stays cleared...
+      await cubit.setRounds(1);
+      await cubit.setReps('plank', 1, null);
+      view = (cubit.state as CheckInReady).view;
+      expect(reps('goblet-squat'), [15, 15]);
+      expect(reps('plank'), [45]);
+
+      // ...until the count goes up again: + marks round 3 done.
+      await cubit.setRounds(3);
+      view = (cubit.state as CheckInReady).view;
+      expect(view.snapshot.roundsDone, 3);
+      expect(reps('goblet-squat'), [15, 15, 15]);
+      expect(reps('plank'), [45, 45, 45]);
+      expect(reps('push-up'), [10, 9]);
+    });
   });
 
   group('BackupCubit never fails silently', () {

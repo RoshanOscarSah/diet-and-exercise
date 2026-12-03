@@ -67,7 +67,8 @@ Changing `startDate` renumbers every week, so set it once and leave it.
 One screen per day, today first. Arrows step back through earlier days. Every tap saves at once; there is no Save button.
 
 - **Session.** The plan's session for the day, from `exercises.json`, with A/B and week numbers worked out as described in [Weeks](#weeks).
-  - A circuit shows one cell per round for each exercise. An empty cell shows last time's number faintly: one tap takes it, and a tap on a filled cell opens a keypad.
+  - A circuit shows one cell per round for each exercise. An empty cell shows last time's number faintly (or the target): one tap takes it, and a tap on a filled cell opens a keypad.
+  - A round counted done is logged whole. When the count goes up, by **+**, by **Round done**, or by typing into a later round, every empty cell in the counted rounds saves the number it shows. Change any of them with a tap.
   - **Last time: 7, 6, 5** in rust under each exercise is the number to beat.
   - Effort per exercise: Easy, About right or Hit failure.
   - Runs and walks have a single **Mark done**. **Change** logs a different session.

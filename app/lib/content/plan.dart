@@ -328,6 +328,16 @@ class ExerciseDef {
   /// Shown with a "Finisher" tag beside its name.
   final bool finisher;
 
+  /// The number an empty round shows faintly, and takes when that round is
+  /// marked done: last time's value for the round, else [target].
+  int? suggestionFor(int round, List<int?>? lastTime) {
+    if (lastTime != null && round < lastTime.length) {
+      final last = lastTime[round];
+      if (last != null) return last;
+    }
+    return target;
+  }
+
   /// How to do it, one line each.
   final List<String> cues;
 

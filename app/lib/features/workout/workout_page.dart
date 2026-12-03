@@ -241,7 +241,8 @@ class _WorkoutPageState extends State<WorkoutPage> {
     final planned = view.session!.rounds;
     final done = (_round ?? 0) + 1;
     unawaited(HapticFeedback.heavyImpact());
-    if (done > view.snapshot.roundsDone) await cubit.setRounds(done);
+    // The round's untouched cells take the numbers they show.
+    await cubit.completeRounds(done);
     if (!mounted) return;
     _round = done;
     _leftOn[_key(view)] = done;

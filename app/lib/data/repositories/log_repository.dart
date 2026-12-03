@@ -250,6 +250,56 @@ class LogRepository {
         );
       });
 
+  /// Marks [rounds] rounds done (never lowering the count) and fills every
+  /// empty value in those rounds from [suggested]: exercise id to one
+  /// suggestion per round, null where there is none. Values already entered
+  /// stay as they are.
+  Future<void> completeRounds(
+    Day day,
+    String sessionId,
+    int rounds,
+    Map<String, List<int?>> suggested,
+  ) => _db.transaction(() async {
+    final session = await _sessionRow(day, sessionId);
+    for (final MapEntry(key: exerciseId, value: suggestions)
+        in suggested.entries) {
+      final existing = await _exerciseRow(session.id, exerciseId);
+      final reps = [...?existing?.reps];
+      var changed = false;
+      for (var r = 0; r < rounds && r < suggestions.length; r++) {
+        final s = suggestions[r];
+        if (s == null) continue;
+        while (reps.length <= r) {
+          reps.add(null);
+        }
+        if (reps[r] == null) {
+          reps[r] = s;
+          changed = true;
+        }
+      }
+      if (!changed) continue;
+      await _db
+          .into(_db.exerciseLogs)
+          .insertOnConflictUpdate(
+            ExerciseLogsCompanion.insert(
+              sessionLogId: session.id,
+              exerciseId: exerciseId,
+              reps: reps,
+              effort: Value(existing?.effort),
+              updatedAt: _now,
+            ),
+          );
+    }
+    await (_db.update(
+      _db.sessionLogs,
+    )..where((t) => t.id.equals(session.id))).write(
+      SessionLogsCompanion(
+        rounds: Value(rounds > session.rounds ? rounds : session.rounds),
+        updatedAt: Value(_now),
+      ),
+    );
+  });
+
   Future<void> setDone(Day day, String sessionId, bool done) =>
       _db.transaction(() async {
         final row = await _sessionRow(day, sessionId);

@@ -181,6 +181,12 @@ void main() {
       }
       view = (cubit.state as CheckInReady).view;
       expect(view.snapshot.roundsDone, 3);
+      // Every round is logged for every exercise, at the numbers the cells
+      // showed, though only one cell was ever tapped.
+      for (final ex in view.exercises) {
+        final shown = ex.target;
+        expect(view.snapshot.exerciseLog(ex.id)?.reps, [shown, shown, shown]);
+      }
       expect(find.text('All 3 rounds done'), findsOneWidget);
       expect(find.text('Finish'), findsOneWidget);
       await close(tester);

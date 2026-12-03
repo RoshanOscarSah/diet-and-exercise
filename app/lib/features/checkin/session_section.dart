@@ -252,7 +252,8 @@ class _RoundsStepper extends StatelessWidget {
 /// One exercise: name, last time, one cell per round, effort.
 ///
 /// An empty cell shows last time's number faintly. One tap takes it; a tap on
-/// a filled cell opens the keypad to change it.
+/// a filled cell opens the keypad to change it. Marking a round done takes
+/// every faint number in it (see [CheckInCubit.completeRounds]).
 class ExerciseRow extends StatelessWidget {
   const ExerciseRow({
     super.key,
@@ -281,13 +282,7 @@ class ExerciseRow extends StatelessWidget {
   /// The round the workout screen is on: its empty cell is outlined.
   final int? currentRound;
 
-  int? _ghost(int round) {
-    final last = lastValues;
-    if (last != null && round < last.length && last[round] != null) {
-      return last[round];
-    }
-    return exercise.target;
-  }
+  int? _ghost(int round) => exercise.suggestionFor(round, lastValues);
 
   @override
   Widget build(BuildContext context) {

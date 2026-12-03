@@ -211,21 +211,63 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
   Future<void> chooseSession(String sessionId) =>
       _save(() => _logs.chooseSession(day, sessionId));
 
+  /// The rounds count. Raising it marks those rounds done (see
+  /// [completeRounds]); lowering it only changes the count.
   Future<void> setRounds(int rounds) async {
+    final view = _view;
     final id = _sessionId;
-    if (id != null) await _save(() => _logs.setRounds(day, id, rounds));
+    if (view == null || id == null) return;
+    if (rounds > view.snapshot.roundsDone) return completeRounds(rounds);
+    await _save(() => _logs.setRounds(day, id, rounds));
   }
+
+  /// Rounds 1 to [rounds] are done: every empty value in them takes the
+  /// number it shows faintly (last time's, else the target), so the count
+  /// and the log agree. Values typed or tapped already are kept, and
+  /// exercises with no suggestion, such as push-ups, stay empty.
+  ///
+  /// Called whenever the count goes up: the stepper's +, the workout
+  /// screen's "Round done", or a value typed into a later round.
+  Future<void> completeRounds(int rounds) async {
+    final view = _view;
+    final id = _sessionId;
+    if (view == null || id == null) return;
+    await _save(
+      () => _logs.completeRounds(day, id, rounds, _suggestions(view, rounds)),
+    );
+  }
+
+  Map<String, List<int?>> _suggestions(CheckInView view, int rounds) => {
+    for (final ex in view.exercises)
+      ex.id: [
+        for (var r = 0; r < rounds; r++)
+          ex.suggestionFor(r, view.lastTime?.reps[ex.id]),
+      ],
+  };
 
   Future<void> setDone(bool done) async {
     final id = _sessionId;
     if (id != null) await _save(() => _logs.setDone(day, id, done));
   }
 
+  /// Sets one round's value. A value in a round past the count raises the
+  /// count, which marks the rounds up to it done (see [completeRounds]).
   Future<void> setReps(String exerciseId, int round, int? value) async {
+    final view = _view;
     final id = _sessionId;
-    if (id != null) {
-      await _save(() => _logs.setReps(day, id, exerciseId, round, value));
-    }
+    if (view == null || id == null) return;
+    final raises = value != null && round + 1 > view.snapshot.roundsDone;
+    await _save(() async {
+      await _logs.setReps(day, id, exerciseId, round, value);
+      if (raises) {
+        await _logs.completeRounds(
+          day,
+          id,
+          round + 1,
+          _suggestions(view, round + 1),
+        );
+      }
+    });
   }
 
   Future<void> setEffort(String exerciseId, Effort? effort) async {
