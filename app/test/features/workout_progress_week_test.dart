@@ -121,6 +121,22 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('the curl that closes Strength B carries the Finisher tag', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.text('EXERCISE 1 OF 5'), findsOneWidget);
+      expect(find.text('Finisher'), findsNothing);
+
+      for (var i = 0; i < 4; i++) {
+        await tap(tester, find.text('Next'));
+      }
+      expect(find.text('EXERCISE 5 OF 5'), findsOneWidget);
+      expect(find.text('Concentration curl'), findsOneWidget);
+      expect(find.text('Finisher'), findsOneWidget);
+      await close(tester);
+    });
+
     testWidgets('logging on the page is the check-in; "Round done" counts '
         'the round, starts the rest and goes back to the first exercise', (
       tester,

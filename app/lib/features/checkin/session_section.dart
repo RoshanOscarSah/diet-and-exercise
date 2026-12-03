@@ -308,9 +308,17 @@ class ExerciseRow extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Expanded(
-                  child: Text(
-                    exercise.logName,
-                    style: lora(20, weight: FontWeight.w600),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        exercise.logName,
+                        style: lora(20, weight: FontWeight.w600),
+                      ),
+                      if (exercise.finisher) const FinisherTag(),
+                    ],
                   ),
                 ),
                 Text(exercise.dose, style: lora(15, color: Palette.muted)),

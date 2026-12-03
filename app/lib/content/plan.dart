@@ -324,6 +324,8 @@ class ExerciseDef {
 
   /// Seconds, for held exercises such as the plank.
   final int? timer;
+
+  /// Shown with a "Finisher" tag beside its name.
   final bool finisher;
 
   /// How to do it, one line each.

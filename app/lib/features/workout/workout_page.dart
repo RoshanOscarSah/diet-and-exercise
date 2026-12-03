@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../logic/countdown.dart';
 import '../../ui/theme.dart';
 import '../../ui/timer_alert.dart';
+import '../../ui/widgets/parts.dart';
 import '../checkin/checkin_cubit.dart';
 import '../checkin/session_section.dart';
 
@@ -318,7 +319,18 @@ class _WorkoutPageState extends State<WorkoutPage> {
       children: [
         Text('EXERCISE ${i + 1} OF ${exercises.length}', style: kicker),
         const SizedBox(height: 4),
-        Text(ex.name, style: lora(26, weight: FontWeight.w600, height: 1.2)),
+        Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              ex.name,
+              style: lora(26, weight: FontWeight.w600, height: 1.2),
+            ),
+            if (ex.finisher) const FinisherTag(),
+          ],
+        ),
         Text(ex.dose, style: lora(19, color: Palette.muted)),
         if (ex.video != null) ...[
           const SizedBox(height: 14),

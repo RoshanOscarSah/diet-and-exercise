@@ -322,3 +322,19 @@ void showNotice(BuildContext context, String text) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 }
+
+/// The rust pill beside an exercise that closes the session, as the website
+/// showed it: "Finisher".
+class FinisherTag extends StatelessWidget {
+  const FinisherTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
+    decoration: BoxDecoration(
+      border: Border.all(color: Palette.rust),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text('Finisher', style: lora(14, italic: true, color: Palette.rust)),
+  );
+}
