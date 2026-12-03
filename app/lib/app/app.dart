@@ -7,10 +7,36 @@ import '../ui/theme.dart';
 import 'app_cubit.dart';
 import 'services.dart';
 
-class DietExerciseApp extends StatelessWidget {
+class DietExerciseApp extends StatefulWidget {
   const DietExerciseApp({super.key, required this.services});
 
   final Services services;
+
+  @override
+  State<DietExerciseApp> createState() => _DietExerciseAppState();
+}
+
+class _DietExerciseAppState extends State<DietExerciseApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  Services get services => widget.services;
+
+  @override
+  void initState() {
+    super.initState();
+    // Re-plan reminders when the app comes back and when it leaves: what was
+    // just logged decides what tonight's check-in reminder says.
+    _lifecycle = AppLifecycleListener(
+      onResume: services.reminders.syncQuietly,
+      onPause: services.reminders.syncQuietly,
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => RepositoryProvider.value(

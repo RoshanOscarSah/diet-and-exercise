@@ -72,6 +72,12 @@ class SettingsRepository {
   static const lastAutoBackupError = 'lastAutoBackupError';
   static const photosSnoozedUntil = 'photosSnoozedUntil';
 
+  /// Reminder settings (ReminderPrefs JSON): this phone's, not backed up.
+  static const reminders = 'reminders';
+
+  /// Set once the iOS notification permission sheet has been shown.
+  static const remindersAsked = 'remindersAsked';
+
   /// Set once the Apple Health permission sheet has been shown.
   static const healthConnected = 'healthConnected';
 

@@ -13,11 +13,13 @@ import 'content/plan.dart';
 import 'content/targets.dart';
 import 'data/database.dart';
 import 'data/health/health_source.dart';
+import 'data/notifications/notifier.dart';
 import 'data/repositories/backup_repository.dart';
 import 'data/repositories/food_repository.dart';
 import 'data/repositories/health_repository.dart';
 import 'data/repositories/log_repository.dart';
 import 'data/repositories/photo_repository.dart';
+import 'data/repositories/reminder_repository.dart';
 import 'data/repositories/settings_repository.dart';
 
 Future<void> main() async {
@@ -48,13 +50,15 @@ Future<void> main() async {
     ),
   );
 
+  final logs = LogRepository(db);
+
   runApp(
     DietExerciseApp(
       services: Services(
         db: db,
         plan: plan,
         targets: targets,
-        logs: LogRepository(db),
+        logs: logs,
         foods: FoodRepository(db),
         settings: settings,
         backups: BackupRepository(
@@ -67,6 +71,15 @@ Future<void> main() async {
         ),
         photos: photos,
         health: HealthRepository(db, settings, AppleHealth()),
+        reminders: ReminderRepository(
+          db: db,
+          settings: settings,
+          logs: logs,
+          photos: photos,
+          plan: plan,
+          photoEveryDays: targets.photoEveryDays,
+          notifier: LocalNotifier(),
+        ),
       ),
     ),
   );

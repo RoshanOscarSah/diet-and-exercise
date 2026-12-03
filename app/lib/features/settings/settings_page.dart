@@ -16,6 +16,7 @@ import '../../ui/widgets/number_pad.dart';
 import '../../ui/widgets/parts.dart';
 import '../backup/backup_page.dart';
 import '../foods/foods_page.dart';
+import 'reminders_section.dart';
 
 sealed class LedgerState {
   const LedgerState();
@@ -56,8 +57,16 @@ class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   static Route<void> route() => MaterialPageRoute(
-    builder: (context) => BlocProvider(
-      create: (_) => LedgerCubit(context.read<Services>().settings)..load(),
+    builder: (context) => MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => LedgerCubit(context.read<Services>().settings)..load(),
+        ),
+        BlocProvider(
+          create: (_) =>
+              RemindersCubit(context.read<Services>().reminders)..load(),
+        ),
+      ],
       child: const SettingsPage(),
     ),
   );
@@ -204,6 +213,7 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
           ),
+          const RemindersSection(),
           const _HealthSection(),
           Section(
             title: 'Data',

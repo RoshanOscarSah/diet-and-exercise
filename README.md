@@ -124,6 +124,19 @@ resting energy = 10 × weight + 6.25 × height − 5 × age + 5   (men; −161 f
 
 Resting energy is Mifflin–St Jeor from the latest weight (typed, else Health's). Apple Watch active calories run 20–40 % high, so only part of Move counts: 0.75 by default. Settings shows that factor with that explanation and lets you change it.
 
+### Reminders
+
+Notifications the phone schedules itself, so they need no server and arrive offline. Each one is switched on or off, and timed, in Settings › Reminders; iOS asks for permission once, on the first launch that has one switched on. If notifications are off in iOS Settings, the section says so and links there.
+
+| Reminder | When | Default |
+|---|---|---|
+| Workout days | Every day with a session, unless it's already logged: "Strength B today: 3 rounds: reverse lunge, …" | 07:30 |
+| Evening check-in | Only while food or the day's session is unlogged, naming what is missing | 21:00 |
+| Progress photos | The morning photos fall due (`photoEveryDays` after the last set, or after **Remind me tomorrow**) | 08:00 |
+| Weekly waist | Seven days after the last waist | 07:00 |
+
+The app re-plans every reminder each time it opens or goes to the background, for the next seven days, so what was just logged decides what tonight's reminder says. The settings are this phone's and aren't in backups.
+
 ### Coach exports
 
 At the foot of the check-in:
@@ -258,12 +271,12 @@ Cubits and repositories, no domain layer. Each cubit has sealed states.
 |---|---|
 | `lib/core/` | `Day` (a calendar date), the clock, number and date formats |
 | `lib/content/` | Reads `exercises.json` (weeks, A/B rotation) and `targets.json` |
-| `lib/data/` | The Drift database, migrations, and the repositories: logs, foods, settings, backups, photos, Apple Health |
+| `lib/data/` | The Drift database, migrations, and the repositories: logs, foods, settings, backups, photos, Apple Health, reminders |
 | `lib/backup/` | The backup file format, its validation and upgraders, and where backups go |
-| `lib/logic/` | Plain functions: rules, deficit, WHtR, sleep, streaks, gaps, personal bests, the exports |
+| `lib/logic/` | Plain functions: rules, deficit, WHtR, sleep, streaks, gaps, personal bests, the exports, the reminder plan |
 | `lib/features/` | Screens and their cubits: check-in, workout, week, progress, photos, settings, food chips, backup, first launch |
 | `lib/ui/` | The theme (paper, ink and rust, Lora) and shared widgets: keypad, time wheel, rows |
-| `ios/Runner/AppDelegate.swift` | Finds the iCloud Drive folder for backups, keeps photos out of device backups, plays the timer chime |
+| `ios/Runner/AppDelegate.swift` | Finds the iCloud Drive folder for backups, keeps photos out of device backups, plays the timer chime, shows reminders while the app is open |
 | `design/app-icon.svg` | The app icon. `tool/make_icon.sh` renders every iOS size from it |
 
 ### Run it
@@ -308,6 +321,7 @@ The tests cover:
 - **Photos:** save, replace, delete, kept out of device backups, copied by Export everything and never in the JSON.
 - **Screens:** the workout screen's hold timer, rest timer and rounds; the week's statuses; the progress view.
 - **Timers:** counting against the clock, pause, reset, firing once.
+- **Reminders:** each day's session and text, the evening reminder naming only what is missing, photo and waist due dates and snoozes, nothing before the first tracked day, each switch and time, settings kept and read back, the permission asked once, and the Settings section.
 
 ### Privacy
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -92,12 +94,24 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
     } catch (_) {}
   }
 
-  Future<AppReady> _ready(Profile profile) async => AppReady(
-    profile: profile,
-    missedDays: await _missedDays(profile),
-    exportReminderDue: await _services.backups.exportReminderDue(),
-    photosDue: await _photosDue(),
-  );
+  Future<AppReady> _ready(Profile profile) async {
+    unawaited(_remindersQuietly());
+    return AppReady(
+      profile: profile,
+      missedDays: await _missedDays(profile),
+      exportReminderDue: await _services.backups.exportReminderDue(),
+      photosDue: await _photosDue(),
+    );
+  }
+
+  /// Asks for notification permission once, then plans the reminders. Never
+  /// in the way of opening the app.
+  Future<void> _remindersQuietly() async {
+    try {
+      await _services.reminders.askOnce();
+    } catch (_) {}
+    await _services.reminders.syncQuietly();
+  }
 
   Future<bool> _photosDue() async {
     try {
@@ -124,6 +138,7 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
       tomorrow.key,
     );
     _clearPhotos();
+    unawaited(_services.reminders.syncQuietly());
   }
 
   void photosHandled() => _clearPhotos();
