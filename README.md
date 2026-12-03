@@ -6,6 +6,8 @@ It is plain HTML, CSS and JavaScript: no framework, no build step and no server 
 
 **Live:** <https://roshanoscarsah.github.io/diet-and-exercise/>
 
+Alongside it, `app/` holds a Flutter iPhone app for logging each day. See [The logbook app](#the-logbook-app).
+
 ## What it does
 
 - **Today first.** The home page opens on today's session, picked from the weekday.
@@ -116,6 +118,229 @@ The Home Screen app and the browser also keep separate ticks and rounds.
 
 Service workers only run on `https://` sites and on `localhost`. A plain `http://` address on your local network shows the site, but without offline support.
 
+## The logbook app
+
+`app/` is a Flutter iOS app, **Diet & Exercise**: a personal logbook for training and food. The website stays the guide to use mid-workout; the app is where the day gets logged, checked against the rules and copied out for the coach. It is for one person on one iPhone, with no account and no server.
+
+### Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | Daily check-in, rule checks, coach exports, backup and restore | Built |
+| 2 | Charts, streaks, personal bests, progress photos | Later |
+| 3 | HealthKit, read only: steps, exercise minutes, Move, resting energy | Later |
+| 4 | The website's in-workout guide moved into the app | Later |
+
+Phase 1 ships complete before phase 2 starts.
+
+### The daily check-in
+
+One screen per day, today first. Arrows step back through earlier days. Every tap saves at once; there is no Save button.
+
+- **Session.** The plan's session for the day, from the same `exercises.json` the website reads, so both agree on A/B and week numbers.
+  - A circuit shows one cell per round for each exercise. An empty cell shows last time's number faintly: one tap takes it, and a tap on a filled cell opens a keypad.
+  - **Last time: 7, 6, 5** in rust under each exercise is the number to beat.
+  - Effort per exercise: Easy, About right or Hit failure.
+  - Runs and walks have a single **Mark done**. **Change** logs a different session.
+- **Body.** Morning weight (one decimal), waist (weekly), and the Watch's Move calories, typed in until HealthKit arrives. Waist ÷ height is shown against the three bands, with the centimetres to the next one. Height comes from the first-launch screen, never from the repository.
+- **Sleep.** Bed and wake times; hours are worked out. **Same as the night before** fills both.
+- **Food.** Quick-add chips with protein and calories. Tapping adds; the eaten list removes. Protein and calories stay large at the top against 120 g and 1,800 kcal. A free-text box takes anything else. **Edit chips** adds, changes, hides and reorders them.
+- **Diet.** Three yes/no answers: half rice, anything deep-fried, ate out or drank.
+- **Note.**
+- **Missed sessions.** On the first launch after a scheduled session with no entry, the app asks once: skipped, or did it and forgot to log; then why: travel, work, tired, unwell, no reason.
+- **Rules.** Plain ✓ or ✗ per rule, never a score: protein (with the gap), calories, deficit, scheduled session, sleep, and half rice · no fried · no eating out. A rule with nothing logged shows –. Today's session shows – until it's done.
+
+#### The deficit
+
+```text
+deficit = resting energy + Move × factor − calories eaten
+resting energy = 10 × weight + 6.25 × height − 5 × age + 5   (men; −161 for women)
+```
+
+Resting energy is Mifflin–St Jeor from the latest weight, until HealthKit can supply Health's own figure. Apple Watch active calories run 20–40 % high, so only part of Move counts: 0.75 by default. Settings shows that factor with that explanation and lets you change it.
+
+### Coach exports
+
+At the foot of the check-in:
+
+- **Copy this day** copies the CHECK-IN block below.
+- **Copy the last 7 days** copies seven of them, oldest first, with a blank line between.
+- **Copy the weekly review** copies the 7-day summary.
+
+The CHECK-IN format is fixed, because a coach parses it:
+
+```text
+CHECK-IN 2026-12-04
+Weight 70.4 kg · Waist 96.0 cm (WHtR 0.571)
+Sleep 23:00–06:30 (7.5 h)
+Session: Strength B — 3 rounds
+  Reverse lunge 12/12/12
+  One-arm row 12/12/12
+  Romanian deadlift 15/15/15
+  Side plank 30/30/30 s
+  Concentration curl 12/12/10
+Effort: lunge right · row easy · RDL right · side plank failure · curl right
+Protein 118 g · Calories 1,790 (target 120 / 1,800)
+Deficit ~430 kcal
+Half rice ✓ · Fried ✗ · Ate out ✗
+Steps 9,120 · Exercise 74 min · Move 640 kcal
+Food: scoop+banana; green tea+chana; veg khana half rice+2 eggs; fruit+tea;
+  2 eggs; chicken khana half rice
+Missed: Tue run — skipped, travel
+Notes: knee felt fine
+```
+
+- A line with no data is left out, never printed empty.
+- Steps and exercise minutes appear from phase 3. Until then that line reads `Move 640 kcal` alone.
+- Exercise names and the short names on the Effort line come from each exercise's `log` field in `exercises.json`.
+- **Food** uses each chip's short name. Chips tapped within 30 minutes of the one before form one meal, joined with `+`. The free-text box follows, split at semicolons and line breaks. The line wraps at 80 characters, only between items, and continues with two spaces.
+- **Deficit** is rounded to the nearest 10.
+- **Missed** lines appear on the day the question was answered.
+
+The weekly review gives the 7-day weight average and its change from the week before, the latest waist with WHtR, sessions completed against scheduled, average protein, days on target per rule, the longest gap between sessions, personal bests, and missed sessions.
+
+### Backup and restore
+
+Backups go to **iCloud Drive › Diet & Exercise**, visible in the Files app, so they survive a reinstall or a lost phone. If iCloud Drive is off, they go to **On My iPhone › Diet & Exercise** and the Backup screen says so.
+
+- **Export backup** writes `diet-and-exercise-backup-YYYY-MM-DD.json`.
+- **Export everything** writes a `diet-and-exercise-everything-YYYY-MM-DD` folder holding that JSON and a `photos` folder, which fills up in phase 2.
+- **Automatic backups.** On each launch, if anything changed since the last one, the app writes `Automatic/diet-and-exercise-auto-<date>-<time>.json` and keeps the newest seven. A failure doesn't stop the app; the Backup screen shows it.
+- **Reminder.** With no export for 14 days, the app asks once: **Export now** or **Remind me tomorrow**.
+- **Import.**
+  1. Choose a file in Files, or one of the listed backups.
+  2. The file is checked completely first. A rejected file says exactly why: not JSON, not a backup, made by a newer app, a record missing against the manifest's counts, or a field with the wrong type, named by its path such as `dayLogs[3].weightKg`.
+  3. A preview shows what it holds, for example *412 records, 2 Dec 2026 – 14 Mar 2027, schema v3 → will upgrade to v5.* Nothing has been written yet.
+  4. **Merge** keeps both, and where the same record is in both, the one changed later wins. **Replace** deletes everything here first and asks before doing it.
+  5. Before writing, the app saves a snapshot to `Before import/`. **Undo the last import** restores it.
+
+#### The backup file
+
+Pretty-printed JSON, readable as it is:
+
+```json
+{
+  "manifest": {
+    "format": "diet-and-exercise-backup",
+    "appVersion": "1.0.0+1",
+    "schemaVersion": 1,
+    "exportedAt": "2026-12-04T15:00:00.000Z",
+    "recordCounts": { "dayLogs": 2, "sessionLogs": 2, "exerciseLogs": 2, "foodItems": 13, "foodEntries": 2, "missedSessions": 1, "settings": 5 },
+    "dateRange": { "from": "2026-12-01", "to": "2026-12-04" },
+    "dataHash": "f0d7…"
+  },
+  "dayLogs": [ { "date": "2026-12-02", "weightKg": 80.5, "bedTime": "22:45", "wakeTime": "06:15", "…": "…", "updatedAt": "2026-12-04T08:00:00.000Z" } ],
+  "sessionLogs": [ { "id": "…", "date": "2026-12-02", "sessionId": "strength-a", "rounds": 2, "done": false, "exercises": [ { "exerciseId": "push-up", "reps": [7, 6], "effort": "failure" } ] } ],
+  "foodItems": [ … ],
+  "foodEntries": [ … ],
+  "missedSessions": [ … ],
+  "settings": [ { "key": "heightCm", "value": 175 } ]
+}
+```
+
+- Dates are `YYYY-MM-DD`; times of day are `HH:MM`; timestamps are UTC ISO 8601.
+- A session's exercises sit inside it.
+- Fields with no value are left out.
+- `dataHash` is a SHA-256 of the records. The app uses it to tell whether anything changed since the last automatic backup.
+- `test/fixtures/backups/backup_v1.json` is a full example, with made-up numbers.
+
+### Schema changes and migrations
+
+The data is irreplaceable and the app will change often, so every schema change follows these rules:
+
+1. Bump `schemaVersion` in `lib/data/database.dart` and `currentSchemaVersion` in `lib/data/migrations.dart` together. A test checks they match.
+2. Add the step to `migrationSteps`. The runner applies each step in order and records it in the `schema_migrations` ledger, which Settings lists.
+3. **Never drop or rename a column or table.** Add the new one, copy the data across, and stop reading the old one. A test compares the schema dumps and fails if anything disappears.
+4. Dump the schema: `fvm dart run drift_dev make-migrations`.
+5. If backup files change shape, add an upgrader to `lib/backup/backup_upgraders.dart`, so older backups still import.
+6. Add the fixture for the new version: `WRITE_FIXTURE=1 fvm flutter test test/data/migration_test.dart`. Keep every older fixture: a test imports each one into the current schema.
+
+A backup from a newer app is refused with a message to update, never half-read.
+
+### Targets
+
+`app/assets/targets.json` holds every rule target in one place: protein, calories, the calorie ceiling, deficit, sleep, the Move factor, the waist-to-height bands, the reminder interval and how many automatic backups to keep. Change a number there and rebuild; no code changes.
+
+### `exercises.json` fields the app reads
+
+The website ignores these:
+
+- **`log`** on each exercise:
+  - `name` is the name in the export, for example `Reverse lunge`.
+  - `short` is the name on the Effort line, for example `lunge`.
+  - `target` is the number an empty cell offers the first time, before there is a last time. Push-ups have none, because they go near failure.
+- **`rounds`** on each circuit is the planned number of rounds.
+
+`app/assets/exercises.json` is a symbolic link to the file at the repository root, so there is only one copy.
+
+### Why Drift
+
+The app stores its data in SQLite through [Drift](https://drift.simonbinder.eu):
+
+- **Migrations are first-class.** Drift has a migration API, `drift_dev` writes a schema dump for each version, and those dumps let tests prove a column was never dropped. The backup rules above depend on this.
+- **Typed queries, checked when the code is generated.** A misspelt column fails the build, not the phone.
+- **Real SQL underneath.** Merge-by-newest, the cascade from a session to its exercises, and the uniqueness of a day's session are plain SQL constraints and transactions.
+- **Tests run against an in-memory database** with the same schema, so the repository tests exercise the real queries.
+
+Isar and Hive were the alternatives. Isar's maintenance has stalled, and neither has schema dumps to test migrations against. sqflite alone would mean hand-written SQL and no generated types.
+
+### Code layout
+
+Cubits and repositories, no domain layer. Each cubit has sealed states.
+
+| Folder | What |
+|---|---|
+| `lib/core/` | `Day` (a calendar date), the clock, number and date formats |
+| `lib/content/` | Reads `exercises.json` (weeks, A/B rotation) and `targets.json` |
+| `lib/data/` | The Drift database, migrations, and the repositories: logs, foods, settings, backups |
+| `lib/backup/` | The backup file format, its validation and upgraders, and where backups go |
+| `lib/logic/` | Plain functions: rules, deficit, WHtR, sleep, streaks, gaps, personal bests, the exports |
+| `lib/features/` | Screens and their cubits: check-in, settings, food chips, backup, first launch |
+| `lib/ui/` | The theme (the website's paper, ink and rust, Lora) and shared widgets: keypad, time wheel, rows |
+| `ios/Runner/AppDelegate.swift` | Finds the iCloud Drive folder for backups |
+
+### Run it
+
+It needs Xcode, [fvm](https://fvm.app) and an Apple ID signed in to Xcode. The Flutter version is pinned in `app/.fvmrc`.
+
+```bash
+cd app && fvm install && fvm flutter pub get
+```
+
+In the simulator:
+
+```bash
+fvm flutter run -d "iPhone 17 Pro"
+```
+
+On the iPhone, connected by cable or on the same Wi-Fi, in release mode so it opens without the Mac:
+
+```bash
+fvm flutter run --release -d <iphone-name>
+```
+
+The first device build registers the app's ID and its iCloud container with your Apple team. If Xcode asks, open `ios/Runner.xcworkspace`, choose your team under **Signing & Capabilities**, and build once from there. A free Apple account's install expires after 7 days; a paid developer account's lasts a year.
+
+### Test it
+
+```bash
+cd app && fvm flutter analyze && fvm flutter test
+```
+
+The tests cover:
+
+- **Plan:** week numbering, the A/B rotation over months, schedule changes and overrides.
+- **Exports:** the CHECK-IN block matched character for character against the example above, both from values and built from a real database; omitted lines; Food wrapping and meal grouping; the weekly review.
+- **Rules and maths:** each rule, the deficit (71 kg, 168 cm, 30, male gives 1,615 kcal resting), WHtR bands, sleep across midnight.
+- **History:** streaks, gaps, personal bests, missed days.
+- **Backup:** the manifest, round trip, merge and replace, undo, every rejection message, automatic backups keeping seven, the reminder.
+- **Migrations:** version numbers agree, every version has a dump and a fixture, no column is ever dropped, and every fixture still imports.
+- **Cubits:** a check-in tap updating totals, rules and export; backup errors always shown.
+
+### Privacy
+
+Body data never goes in this repository, which is public. Height, age and every logged number stay on the phone and in your own iCloud backups. The fixture and test data are made up.
+
 ## Files
 
 | File | What it is |
@@ -128,6 +353,8 @@ Service workers only run on `https://` sites and on `localhost`. A plain `http:/
 | `manifest.json` | The app's name, icon and colours for the Home Screen |
 | `icons/` | The dumbbell icon: `icon.svg` is the source, and the PNGs are made from it |
 | `videos/` | The nine demo clips: MP4, 720p, no sound, 5.3 MB in all |
+| `app/` | The Flutter logbook app. See [The logbook app](#the-logbook-app). |
+| `_config.yml` | Keeps `app/` out of the GitHub Pages site |
 
 ### Inside `app.js`
 

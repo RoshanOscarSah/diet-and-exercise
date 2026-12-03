@@ -1,0 +1,20 @@
+{
+  "about": "Rule targets for the daily check-in. Change a number here and rebuild the app; no code change is needed.",
+
+  "proteinMinG": 120,
+  "caloriesTarget": 1800,
+  "caloriesMax": 1850,
+  "deficitMinKcal": 400,
+  "sleepMinHours": 7,
+
+  "activeEnergyFactor": 0.75,
+
+  "waistToHeightBands": [
+    { "ratio": 0.58, "label": "current territory" },
+    { "ratio": 0.50, "label": "health threshold" },
+    { "ratio": 0.45, "label": "abs usually visible" }
+  ],
+
+  "exportReminderDays": 14,
+  "autoBackupsKept": 7
+}

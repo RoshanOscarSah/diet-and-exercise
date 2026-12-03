@@ -23,6 +23,7 @@
     "strength-a": {
       "title": "Strength A",
       "kind": "circuit",
+      "rounds": 3,
       "summary": "Circuit. Do the five exercises in order, rest 60 s, then repeat.",
       "exercises": [
         "goblet-squat",
@@ -35,6 +36,7 @@
     "strength-b": {
       "title": "Strength B",
       "kind": "circuit",
+      "rounds": 3,
       "summary": "Circuit. Do the five exercises in order, rest 60 s, then repeat.",
       "exercises": [
         "reverse-lunge",
@@ -68,6 +70,7 @@
     "goblet-squat": {
       "name": "Goblet squat",
       "dose": "15 reps",
+      "log": { "name": "Goblet squat", "short": "squat", "target": 15 },
       "cues": [
         "Hold the dumbbell upright against your chest, elbows tucked in.",
         "Sit down between your heels; knees follow your toes.",
@@ -79,6 +82,7 @@
     "push-up": {
       "name": "Push-ups",
       "dose": "Stop 2 reps before failure",
+      "log": { "name": "Push-ups", "short": "push-ups" },
       "cues": [
         "Hands under your shoulders, body in one straight line.",
         "Lower your chest to a fist above the floor, elbows at about 45°.",
@@ -90,6 +94,7 @@
     "one-arm-overhead-press": {
       "name": "One-arm overhead press",
       "dose": "12 per side",
+      "log": { "name": "One-arm overhead press", "short": "press", "target": 12 },
       "cues": [
         "Start with the dumbbell at shoulder height, wrist stacked over elbow.",
         "Brace your stomach and squeeze your glutes; don't lean back.",
@@ -101,6 +106,7 @@
     "plank": {
       "name": "Plank",
       "dose": "45 s",
+      "log": { "name": "Plank", "short": "plank", "target": 45 },
       "timer": 45,
       "cues": [
         "Elbows under your shoulders, forearms flat on the floor.",
@@ -113,6 +119,7 @@
     "concentration-curl": {
       "name": "Concentration curl",
       "dose": "12 per arm",
+      "log": { "name": "Concentration curl", "short": "curl", "target": 12 },
       "finisher": true,
       "cues": [
         "Sit and brace the back of your upper arm against your inner thigh.",
@@ -125,6 +132,7 @@
     "reverse-lunge": {
       "name": "Reverse lunge, dumbbell in one hand",
       "dose": "12 per leg",
+      "log": { "name": "Reverse lunge", "short": "lunge", "target": 12 },
       "cues": [
         "Hold the dumbbell on the side of the leg that steps back.",
         "Step back and lower the back knee toward the floor, torso tall.",
@@ -136,6 +144,7 @@
     "one-arm-row": {
       "name": "One-arm row",
       "dose": "12 per side",
+      "log": { "name": "One-arm row", "short": "row", "target": 12 },
       "cues": [
         "Hinge forward with a flat back; free hand on your knee or a chair.",
         "Pull the dumbbell toward your hip, elbow close to your side.",
@@ -147,6 +156,7 @@
     "romanian-deadlift": {
       "name": "Romanian deadlift, both hands on the dumbbell",
       "dose": "15 reps",
+      "log": { "name": "Romanian deadlift", "short": "RDL", "target": 15 },
       "cues": [
         "Hold the dumbbell by its head, close to your thighs, knees soft.",
         "Push your hips back with a flat back until the hamstrings stretch.",
@@ -158,6 +168,7 @@
     "side-plank": {
       "name": "Side plank",
       "dose": "30 s per side",
+      "log": { "name": "Side plank", "short": "side plank", "target": 30 },
       "timer": 30,
       "cues": [
         "Elbow directly under your shoulder, feet stacked.",

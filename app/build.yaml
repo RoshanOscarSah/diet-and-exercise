@@ -1,0 +1,12 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Dates are stored as ISO-8601 text, so the database is readable
+          # with any SQLite tool.
+          store_date_time_values_as_text: true
+          databases:
+            default: lib/data/database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/

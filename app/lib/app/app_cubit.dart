@@ -1,0 +1,194 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../core/day.dart';
+import '../core/safe_emit.dart';
+import '../data/database.dart';
+import '../data/repositories/settings_repository.dart';
+import '../logic/profile.dart';
+import '../logic/sessions_history.dart';
+import 'services.dart';
+
+sealed class AppState {
+  const AppState();
+}
+
+class AppStarting extends AppState {
+  const AppStarting();
+}
+
+/// First launch: height, age and the starting point are needed.
+class AppNeedsProfile extends AppState {
+  const AppNeedsProfile({required this.defaultStart});
+
+  final Day defaultStart;
+}
+
+class AppReady extends AppState {
+  const AppReady({
+    required this.profile,
+    required this.missedDays,
+    required this.exportReminderDue,
+  });
+
+  final Profile profile;
+
+  /// Scheduled sessions with no entry, oldest first, to ask about once each.
+  final List<Day> missedDays;
+  final bool exportReminderDue;
+
+  AppReady copyWith({
+    Profile? profile,
+    List<Day>? missedDays,
+    bool? exportReminderDue,
+  }) => AppReady(
+    profile: profile ?? this.profile,
+    missedDays: missedDays ?? this.missedDays,
+    exportReminderDue: exportReminderDue ?? this.exportReminderDue,
+  );
+}
+
+class AppFailed extends AppState {
+  const AppFailed(this.message);
+
+  final String message;
+}
+
+/// Launch: profile check, the silent automatic backup, and the questions to
+/// ask once (missed sessions, overdue export).
+class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
+  AppCubit(this._services) : super(const AppStarting());
+
+  final Services _services;
+
+  Future<void> start() async {
+    try {
+      final settings = _services.settings;
+      await settings.ensureFirstLaunch();
+      final profile = await settings.profile();
+      if (profile == null) {
+        safeEmit(AppNeedsProfile(defaultStart: _services.plan.startDate));
+        return;
+      }
+      await _backupQuietly();
+      safeEmit(await _ready(profile));
+    } catch (e) {
+      safeEmit(AppFailed('The logbook couldn\'t open: $e'));
+    }
+  }
+
+  /// An automatic backup failure must not stop the check-in; the Backup
+  /// screen shows the error.
+  Future<void> _backupQuietly() async {
+    try {
+      await _services.backups.autoBackupIfChanged();
+    } catch (_) {}
+  }
+
+  Future<AppReady> _ready(Profile profile) async => AppReady(
+    profile: profile,
+    missedDays: await _missedDays(profile),
+    exportReminderDue: await _services.backups.exportReminderDue(),
+  );
+
+  Future<List<Day>> _missedDays(Profile profile) async {
+    final today = Day.of(_services.clock.now());
+    final firstLaunch = await _services.settings.metaTime(
+      SettingsRepository.firstLaunchAt,
+    );
+    var from = profile.startDate;
+    if (firstLaunch != null && Day.of(firstLaunch).isAfter(from)) {
+      from = Day.of(firstLaunch);
+    }
+    final until = today.addDays(-1);
+    if (until.isBefore(from)) return const [];
+    return unansweredMissedDays(
+      from: from,
+      until: until,
+      isScheduled: (d) => _services.plan.sessionIdFor(d) != null,
+      logged: await _services.logs.daysWithSessionEntry(from, until),
+      asked: await _services.logs.missedAskedDays(),
+    );
+  }
+
+  Future<void> completeOnboarding({
+    required Profile profile,
+    double? startWeightKg,
+    double? startWaistCm,
+  }) async {
+    await _services.settings.saveProfile(profile);
+    await _services.foods.seedIfEmpty();
+    if (startWeightKg != null || startWaistCm != null) {
+      await _services.logs.updateDay(
+        profile.startDate,
+        DayLogsCompanion(
+          weightKg: startWeightKg == null
+              ? const Value.absent()
+              : Value(startWeightKg),
+          waistCm: startWaistCm == null
+              ? const Value.absent()
+              : Value(startWaistCm),
+        ),
+      );
+    }
+    await _backupQuietly();
+    safeEmit(await _ready(profile));
+  }
+
+  Future<void> updateProfile(Profile profile) async {
+    await _services.settings.saveProfile(profile);
+    final s = state;
+    if (s is AppReady) safeEmit(s.copyWith(profile: profile));
+  }
+
+  /// Records the answer (or the dismissal) for a missed session, so it is
+  /// asked only once.
+  Future<void> answerMissed(
+    Day day, {
+    MissedKind? kind,
+    MissedReason? reason,
+  }) async {
+    final sessionId = _services.plan.sessionIdFor(day);
+    if (sessionId != null) {
+      await _services.logs.answerMissed(
+        day: day,
+        sessionId: sessionId,
+        kind: kind,
+        reason: reason,
+      );
+    }
+    final s = state;
+    if (s is AppReady) {
+      safeEmit(
+        s.copyWith(
+          missedDays: [
+            for (final d in s.missedDays)
+              if (d != day) d,
+          ],
+        ),
+      );
+    }
+  }
+
+  Future<void> snoozeExportReminder() async {
+    await _services.backups.snoozeReminder();
+    _clearReminder();
+  }
+
+  void exportReminderHandled() => _clearReminder();
+
+  void _clearReminder() {
+    final s = state;
+    if (s is AppReady) safeEmit(s.copyWith(exportReminderDue: false));
+  }
+
+  /// After an import the profile may have changed.
+  Future<void> reload() async {
+    final profile = await _services.settings.profile();
+    if (profile == null) {
+      safeEmit(AppNeedsProfile(defaultStart: _services.plan.startDate));
+    } else {
+      safeEmit(await _ready(profile));
+    }
+  }
+}

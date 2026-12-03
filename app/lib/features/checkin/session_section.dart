@@ -1,0 +1,426 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../content/plan.dart';
+import '../../core/day.dart';
+import '../../data/database.dart';
+import '../../ui/theme.dart';
+import '../../ui/widgets/number_pad.dart';
+import '../../ui/widgets/parts.dart';
+import 'checkin_cubit.dart';
+
+/// The session: which one, rounds, reps per round, effort, and last time's
+/// numbers to beat.
+class SessionSection extends StatelessWidget {
+  const SessionSection({super.key, required this.view});
+
+  final CheckInView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = view.session;
+    return Section(
+      title: 'Session',
+      trailing: TextButton(
+        onPressed: () => _chooseSession(context),
+        child: Text(session == null ? 'Choose' : 'Change'),
+      ),
+      child: session == null
+          ? Text(
+              'Nothing scheduled today.',
+              style: lora(18, italic: true, color: Palette.muted),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(session.title, style: lora(30, weight: FontWeight.w600)),
+                if (view.scheduled != null && view.scheduled!.id != session.id)
+                  Text(
+                    'Scheduled: ${view.scheduled!.title}',
+                    style: lora(15, italic: true, color: Palette.rust),
+                  ),
+                const SizedBox(height: 4),
+                if (session.isCircuit)
+                  ..._circuit(context, session)
+                else
+                  ..._blocks(context, session),
+              ],
+            ),
+    );
+  }
+
+  List<Widget> _circuit(BuildContext context, SessionDef session) {
+    final cubit = context.read<CheckInCubit>();
+    final rounds = view.snapshot.roundsDone;
+    final columns = rounds > session.rounds ? rounds : session.rounds;
+    final last = view.lastTime;
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              last == null
+                  ? '${session.rounds} rounds · first time logged'
+                  : 'Last ${session.title}: ${weekdayShort[last.day.weekday - 1]} ${last.day.day} ${monthShort[last.day.month - 1]}',
+              style: lora(15, italic: true, color: Palette.muted),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      _RoundsStepper(
+        rounds: rounds,
+        planned: session.rounds,
+        onChanged: cubit.setRounds,
+      ),
+      for (final ex in view.exercises)
+        _ExerciseRow(
+          exercise: ex,
+          columns: columns,
+          values: view.snapshot.exerciseLog(ex.id)?.reps ?? const [],
+          lastValues: last?.reps[ex.id],
+          effort: view.snapshot.exerciseLog(ex.id)?.effort,
+        ),
+    ];
+  }
+
+  List<Widget> _blocks(BuildContext context, SessionDef session) {
+    final done =
+        view.snapshot.session?.sessionId == session.id &&
+        view.snapshot.session!.done;
+    return [
+      Text(session.blocksText, style: lora(18)),
+      const SizedBox(height: 14),
+      SizedBox(
+        height: 64,
+        child: done
+            ? FilledButton.icon(
+                onPressed: () => context.read<CheckInCubit>().setDone(false),
+                icon: const Icon(Icons.check),
+                label: const Text('Done'),
+              )
+            : OutlinedButton(
+                onPressed: () {
+                  HapticFeedback.mediumImpact();
+                  context.read<CheckInCubit>().setDone(true);
+                },
+                child: const Text('Mark done'),
+              ),
+      ),
+    ];
+  }
+
+  Future<void> _chooseSession(BuildContext context) async {
+    final cubit = context.read<CheckInCubit>();
+    final sessions = view.allSessions;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Which session?',
+                style: lora(20, weight: FontWeight.w600),
+              ),
+            ),
+            for (final s in sessions)
+              ListTile(
+                minTileHeight: tapSize,
+                title: Text(s.title, style: lora(19)),
+                subtitle: s.id == view.scheduled?.id
+                    ? Text('Scheduled', style: lora(14, color: Palette.rust))
+                    : null,
+                trailing: s.id == view.session?.id
+                    ? const Icon(Icons.check, color: Palette.rust)
+                    : null,
+                onTap: () => Navigator.pop(context, s.id),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && picked != view.snapshot.session?.sessionId) {
+      final hasEntries = view.snapshot.hasSessionEntry;
+      if (hasEntries && context.mounted) {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Change session?'),
+            content: const Text(
+              'The reps and effort logged for this session will be removed.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Keep'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Change'),
+              ),
+            ],
+          ),
+        );
+        if (ok != true) return;
+      }
+      await cubit.chooseSession(picked);
+    }
+  }
+}
+
+class _RoundsStepper extends StatelessWidget {
+  const _RoundsStepper({
+    required this.rounds,
+    required this.planned,
+    required this.onChanged,
+  });
+
+  final int rounds;
+  final int planned;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    decoration: BoxDecoration(
+      color: Palette.paperDeep,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'One round fewer',
+          iconSize: 28,
+          onPressed: rounds > 0 ? () => onChanged(rounds - 1) : null,
+          icon: const Icon(Icons.remove),
+        ),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$rounds',
+                  style: lora(28, weight: FontWeight.w600, features: tabular),
+                ),
+                TextSpan(
+                  text: ' of $planned rounds',
+                  style: lora(17, color: Palette.muted),
+                ),
+              ],
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        IconButton(
+          tooltip: 'One round more',
+          iconSize: 28,
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            onChanged(rounds + 1);
+          },
+          icon: const Icon(Icons.add),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One exercise: name, last time, one cell per round, effort.
+///
+/// An empty cell shows last time's number faintly. One tap takes it; a tap on
+/// a filled cell opens the keypad to change it.
+class _ExerciseRow extends StatelessWidget {
+  const _ExerciseRow({
+    required this.exercise,
+    required this.columns,
+    required this.values,
+    required this.lastValues,
+    required this.effort,
+  });
+
+  final ExerciseDef exercise;
+  final int columns;
+  final List<int?> values;
+  final List<int?>? lastValues;
+  final Effort? effort;
+
+  int? _ghost(int round) {
+    final last = lastValues;
+    if (last != null && round < last.length && last[round] != null) {
+      return last[round];
+    }
+    return exercise.target;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<CheckInCubit>();
+    final unit = exercise.isTimed ? 's' : '';
+    final last = [for (final v in lastValues ?? const <int?>[]) ?v];
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  exercise.logName,
+                  style: lora(20, weight: FontWeight.w600),
+                ),
+              ),
+              Text(exercise.dose, style: lora(15, color: Palette.muted)),
+            ],
+          ),
+          if (last.isNotEmpty)
+            Text(
+              'Last time: ${last.join(', ')}${exercise.isTimed ? ' s' : ''}',
+              style: lora(17, weight: FontWeight.w600, color: Palette.rust),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var round = 0; round < columns; round++) ...[
+                if (round > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _RepCell(
+                    round: round,
+                    value: round < values.length ? values[round] : null,
+                    ghost: _ghost(round),
+                    unit: unit,
+                    onTake: (v) => cubit.setReps(exercise.id, round, v),
+                    onEdit: () async {
+                      final current = round < values.length
+                          ? values[round]
+                          : null;
+                      final result = await showNumberPad(
+                        context,
+                        title: '${exercise.logName}, round ${round + 1}',
+                        hint: exercise.isTimed ? 'Seconds held' : exercise.dose,
+                        initial: current ?? _ghost(round),
+                        unit: exercise.isTimed ? 's' : 'reps',
+                        maxLength: 3,
+                      );
+                      switch (result) {
+                        case PadValue(:final value):
+                          await cubit.setReps(
+                            exercise.id,
+                            round,
+                            value.round(),
+                          );
+                        case PadCleared():
+                          await cubit.setReps(exercise.id, round, null);
+                        case null:
+                          break;
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          ChoiceRow<Effort>(
+            label: exercise.logName,
+            value: effort,
+            options: const [
+              (Effort.easy, 'Easy'),
+              (Effort.right, 'About right'),
+              (Effort.failure, 'Hit failure'),
+            ],
+            onChanged: (e) => cubit.setEffort(exercise.id, e),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RepCell extends StatelessWidget {
+  const _RepCell({
+    required this.round,
+    required this.value,
+    required this.ghost,
+    required this.unit,
+    required this.onTake,
+    required this.onEdit,
+  });
+
+  final int round;
+  final int? value;
+  final int? ghost;
+  final String unit;
+  final ValueChanged<int> onTake;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = value != null;
+    return Semantics(
+      button: true,
+      label:
+          'Round ${round + 1}: ${filled ? '$value' : 'empty${ghost != null ? ', tap for $ghost' : ''}'}',
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 64,
+        child: Material(
+          color: filled ? Palette.ink : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+            side: BorderSide(
+              color: filled ? Palette.ink : Palette.rule,
+              width: 1.5,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () {
+              if (!filled && ghost != null) {
+                HapticFeedback.lightImpact();
+                onTake(ghost!);
+              } else {
+                onEdit();
+              }
+            },
+            onLongPress: onEdit,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  filled
+                      ? '$value$unit'
+                      : (ghost == null ? '+' : '$ghost$unit'),
+                  style: lora(
+                    26,
+                    weight: FontWeight.w600,
+                    color: filled
+                        ? Palette.paper
+                        : Palette.muted.withValues(alpha: 0.75),
+                    features: tabular,
+                  ),
+                ),
+                Text(
+                  'R${round + 1}',
+                  style: lora(
+                    11,
+                    color: filled ? Palette.paperDeep : Palette.muted,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
