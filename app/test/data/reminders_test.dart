@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:diet_exercise/core/clock.dart';
 import 'package:diet_exercise/core/day.dart';
 import 'package:diet_exercise/data/database.dart';
-import 'package:diet_exercise/data/notifications/notifier.dart';
 import 'package:diet_exercise/data/repositories/food_repository.dart';
 import 'package:diet_exercise/data/repositories/log_repository.dart';
 import 'package:diet_exercise/data/repositories/photo_repository.dart';
@@ -18,31 +17,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../fakes.dart';
 import '../helpers.dart';
-
-/// Records what would reach iOS.
-class FakeNotifier implements Notifier {
-  bool allowed = true;
-  int asked = 0;
-  int openedSettings = 0;
-  List<PlannedReminder>? scheduled;
-
-  @override
-  Future<bool> permitted() async => allowed;
-
-  @override
-  Future<bool> requestPermission() async {
-    asked++;
-    return allowed;
-  }
-
-  @override
-  Future<void> replaceAll(List<PlannedReminder> reminders) async =>
-      scheduled = reminders;
-
-  @override
-  Future<void> openSettings() async => openedSettings++;
-}
 
 void main() {
   late AppDatabase db;

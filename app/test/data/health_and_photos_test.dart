@@ -4,7 +4,6 @@ import 'package:diet_exercise/backup/backup_folders.dart';
 import 'package:diet_exercise/core/clock.dart';
 import 'package:diet_exercise/core/day.dart';
 import 'package:diet_exercise/data/database.dart';
-import 'package:diet_exercise/data/health/health_source.dart';
 import 'package:diet_exercise/data/repositories/backup_repository.dart';
 import 'package:diet_exercise/data/repositories/health_repository.dart';
 import 'package:diet_exercise/data/repositories/log_repository.dart';
@@ -16,22 +15,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../fakes.dart';
 import '../helpers.dart';
-
-class FakeHealth implements HealthSource {
-  HealthDay next = const HealthDay();
-  bool asked = false;
-  bool fail = false;
-
-  @override
-  Future<void> requestAccess() async => asked = true;
-
-  @override
-  Future<HealthDay> read(Day day) async {
-    if (fail) throw StateError('Health unavailable');
-    return next;
-  }
-}
 
 void main() {
   final day = Day(2026, 12, 3);
