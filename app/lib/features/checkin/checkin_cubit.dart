@@ -219,7 +219,8 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
       _save(() => _logs.chooseSession(day, sessionId));
 
   /// The rounds count. Raising it marks those rounds done (see
-  /// [completeRounds]); lowering it only changes the count.
+  /// [completeRounds]); lowering it clears the values in the rounds
+  /// dropped, so the stepper's − undoes a +.
   Future<void> setRounds(int rounds) async {
     final view = _view;
     final id = _sessionId;

@@ -188,7 +188,7 @@ void main() {
         isNull,
       );
 
-      // The stepper's + counts the next round done and fills it.
+      // The stepper: + counts the next round done and fills it.
       await tapOn(tester, find.byTooltip('One round more'));
       await settleUntil(
         tester,
@@ -198,6 +198,17 @@ void main() {
         18,
         15,
       ]);
+      // − takes the round back off and clears what + filled in.
+      await tapOn(tester, find.byTooltip('One round fewer'));
+      await settleUntil(
+        tester,
+        () => find.text('1 of 3 rounds').evaluate().isNotEmpty,
+      );
+      expect((await snap(tester, monday)).exerciseLog('goblet-squat')!.reps, [
+        18,
+      ]);
+      await scrollTo(tester, cell('Goblet squat', 2));
+      expect(cellText(tester, 'Goblet squat', 2), '15');
       await scrollTo(tester, find.text('Carry on with the workout'));
 
       await close(tester);

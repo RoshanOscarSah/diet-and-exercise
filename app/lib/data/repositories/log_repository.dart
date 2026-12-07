@@ -240,16 +240,38 @@ class LogRepository {
         );
       });
 
+  /// Sets the rounds count. Values in the rounds past it are cleared, typed
+  /// or not: a round with values counts as done, so keeping them would put
+  /// the count straight back.
   Future<void> setRounds(Day day, String sessionId, int rounds) =>
       _db.transaction(() async {
         final row = await _sessionRow(day, sessionId);
+        final keep = rounds < 0 ? 0 : rounds;
+        final exercises = await (_db.select(
+          _db.exerciseLogs,
+        )..where((t) => t.sessionLogId.equals(row.id))).get();
+        for (final e in exercises) {
+          if (e.reps.length <= keep) continue;
+          final reps = e.reps.sublist(0, keep);
+          while (reps.isNotEmpty && reps.last == null) {
+            reps.removeLast();
+          }
+          await (_db.update(_db.exerciseLogs)..where(
+                (t) =>
+                    t.sessionLogId.equals(row.id) &
+                    t.exerciseId.equals(e.exerciseId),
+              ))
+              .write(
+                ExerciseLogsCompanion(
+                  reps: Value(reps),
+                  updatedAt: Value(_now),
+                ),
+              );
+        }
         await (_db.update(
           _db.sessionLogs,
         )..where((t) => t.id.equals(row.id))).write(
-          SessionLogsCompanion(
-            rounds: Value(rounds < 0 ? 0 : rounds),
-            updatedAt: Value(_now),
-          ),
+          SessionLogsCompanion(rounds: Value(keep), updatedAt: Value(_now)),
         );
       });
 

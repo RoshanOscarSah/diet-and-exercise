@@ -134,21 +134,32 @@ void main() {
         ]),
       );
 
-      // Lowering the count changes nothing that was entered, and a cleared
-      // value stays cleared...
+      // Lowering the count clears the rounds it drops, typed values too, so
+      // − undoes a +. The effort stays...
       await cubit.setRounds(1);
-      await cubit.setReps('plank', 1, null);
       view = (cubit.state as CheckInReady).view;
-      expect(reps('goblet-squat'), [15, 15]);
+      expect(view.snapshot.roundsDone, 1);
+      expect(reps('goblet-squat'), [15]);
+      expect(reps('push-up'), [10]);
+      expect(reps('one-arm-overhead-press'), [10]);
       expect(reps('plank'), [45]);
+      expect(view.snapshot.exerciseLog('goblet-squat')?.effort, Effort.failure);
 
-      // ...until the count goes up again: + marks round 3 done.
+      // ...and + fills the rounds again from what their cells show.
       await cubit.setRounds(3);
       view = (cubit.state as CheckInReady).view;
       expect(view.snapshot.roundsDone, 3);
       expect(reps('goblet-squat'), [15, 15, 15]);
+      expect(reps('one-arm-overhead-press'), [10, 12, 12]);
       expect(reps('plank'), [45, 45, 45]);
-      expect(reps('push-up'), [10, 9]);
+      expect(reps('push-up'), [10]);
+
+      // Down to none, nothing is left but the effort.
+      await cubit.setRounds(0);
+      view = (cubit.state as CheckInReady).view;
+      expect(view.snapshot.roundsDone, 0);
+      expect(reps('goblet-squat'), isEmpty);
+      expect(reps('push-up'), isEmpty);
     });
   });
 

@@ -68,7 +68,7 @@ One screen per day, today first. Arrows step back through earlier days. Every ta
 
 - **Session.** The plan's session for the day, from `exercises.json`, with A/B and week numbers worked out as described in [Weeks](#weeks).
   - A circuit shows one cell per round for each exercise. An empty cell shows last time's number faintly (or the target): one tap takes it, and a tap on a filled cell opens a keypad.
-  - A round counted done is logged whole. When the count goes up, by **+**, by **Round done**, or by typing into a later round, every empty cell in the counted rounds saves the number it shows. Change any of them with a tap. Circuits logged before this rule (4 Dec 2026) are filled in the same way once, the first time the app opens after the update; what was typed stays.
+  - A round counted done is logged whole. When the count goes up, by **+**, by **Round done**, or by typing into a later round, every empty cell in the counted rounds saves the number it shows. Change any of them with a tap. **−** takes the last round off and clears its cells, typed or not. Circuits logged before this rule (4 Dec 2026) are filled in the same way once, the first time the app opens after the update; what was typed stays.
   - **Last time: 7, 6, 5** in rust under each exercise is the number to beat.
   - Effort per exercise: Easy, About right or Hit failure.
   - Runs and walks have a single **Mark done**. **Change** logs a different session.
