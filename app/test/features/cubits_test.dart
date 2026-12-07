@@ -31,7 +31,7 @@ void main() {
         addTearDown(db.close);
         final clock = FixedClock(DateTime(2026, 12, 4, 9));
         final foods = FoodRepository(db, clock: clock);
-        await foods.seedIfEmpty();
+        await foods.seedMissing();
         final cubit = CheckInCubit(
           logs: LogRepository(db, clock: clock),
           foods: foods,
@@ -46,7 +46,7 @@ void main() {
 
         var view = (cubit.state as CheckInReady).view;
         expect(view.session?.id, 'strength-b');
-        expect(view.foods, hasLength(13));
+        expect(view.foods, hasLength(FoodRepository.seed.length));
         expect(
           view.rules.firstWhere((r) => r.id == RuleId.session).status,
           RuleStatus.pending,
@@ -90,7 +90,7 @@ void main() {
       addTearDown(db.close);
       final clock = FixedClock(DateTime(2026, 12, 3, 20));
       final foods = FoodRepository(db, clock: clock);
-      await foods.seedIfEmpty();
+      await foods.seedMissing();
       final cubit = CheckInCubit(
         logs: LogRepository(db, clock: clock),
         foods: foods,

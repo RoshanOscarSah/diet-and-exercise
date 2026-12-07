@@ -221,6 +221,7 @@ Map<String, Object?> _encodeData(BackupData d) {
           'kcal': r.kcal,
           'sortOrder': r.sortOrder,
           'archived': r.archived,
+          'rating': r.rating.name,
           'updatedAt': _time(r.updatedAt),
         },
     ],
@@ -444,6 +445,7 @@ BackupData _decodeData(Map<String, Object?> body) {
         kcal: r.number('kcal').round(),
         sortOrder: r.optNum('sortOrder')?.toInt() ?? 0,
         archived: r.optBool('archived') ?? false,
+        rating: r.optEnum('rating', FoodRating.values) ?? FoodRating.green,
         updatedAt: r.time('updatedAt'),
       ),
     );

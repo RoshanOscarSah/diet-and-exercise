@@ -8,6 +8,10 @@ abstract final class Palette {
   static const rust = Color(0xFFB8532F);
   static const muted = Color(0xFF948A78);
   static const rule = Color(0x402E2820);
+
+  /// Food labels: green fits the plan, red is food it steers away from.
+  static const green = Color(0xFF4F7A35);
+  static const red = Color(0xFFA8231C);
 }
 
 /// Lora at a given size and weight. The bundled font is variable, so the

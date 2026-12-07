@@ -7,6 +7,7 @@ import '../../core/safe_emit.dart';
 import '../../data/database.dart';
 import '../../data/repositories/food_repository.dart';
 import '../../ui/theme.dart';
+import '../../ui/widgets/parts.dart';
 
 sealed class FoodsState {
   const FoodsState();
@@ -56,6 +57,7 @@ class FoodsCubit extends Cubit<FoodsState> with SafeEmit<FoodsState> {
       shortName: d.shortName,
       proteinG: d.proteinG,
       kcal: d.kcal,
+      rating: d.rating,
     ),
   );
 
@@ -66,6 +68,7 @@ class FoodsCubit extends Cubit<FoodsState> with SafeEmit<FoodsState> {
       shortName: d.shortName,
       proteinG: d.proteinG,
       kcal: d.kcal,
+      rating: d.rating,
     ),
   );
 
@@ -89,12 +92,14 @@ class FoodDraft {
     required this.shortName,
     required this.proteinG,
     required this.kcal,
+    this.rating = FoodRating.green,
   });
 
   final String name;
   final String shortName;
   final double proteinG;
   final int kcal;
+  final FoodRating rating;
 }
 
 class FoodsPage extends StatelessWidget {
@@ -133,7 +138,8 @@ class FoodsPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Text(
                 'Tap a chip to change it. Drag to reorder. The short name is what the coach export uses. '
-                'Changing a chip leaves days already logged as they were.',
+                'Changing a chip leaves days already logged as they were. '
+                'Green fits the plan; red only shows in the check-in when searched for.',
                 style: lora(15, italic: true, color: Palette.muted),
               ),
             ),
@@ -149,9 +155,18 @@ class FoodsPage extends StatelessWidget {
                   item.name,
                   style: lora(18, weight: FontWeight.w600),
                 ),
-                subtitle: Text(
-                  '${trimmedDecimal(item.proteinG)} g protein · ${item.kcal} kcal · "${item.shortName}"',
-                  style: lora(14, color: Palette.muted),
+                subtitle: Row(
+                  children: [
+                    RatingDot(item.rating),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${item.rating == FoodRating.red ? 'Red' : 'Green'} · '
+                        '${trimmedDecimal(item.proteinG)} g protein · ${item.kcal} kcal · "${item.shortName}"',
+                        style: lora(14, color: Palette.muted),
+                      ),
+                    ),
+                  ],
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -229,6 +244,7 @@ class _FoodEditorState extends State<_FoodEditor> {
   late final _kcal = TextEditingController(
     text: widget.item?.kcal.toString() ?? '',
   );
+  late FoodRating _rating = widget.item?.rating ?? FoodRating.green;
   String? _error;
 
   @override
@@ -260,7 +276,13 @@ class _FoodEditorState extends State<_FoodEditor> {
     }
     Navigator.pop(
       context,
-      FoodDraft(name: name, shortName: short, proteinG: protein!, kcal: kcal!),
+      FoodDraft(
+        name: name,
+        shortName: short,
+        proteinG: protein!,
+        kcal: kcal!,
+        rating: _rating,
+      ),
     );
   }
 
@@ -320,6 +342,24 @@ class _FoodEditorState extends State<_FoodEditor> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<FoodRating>(
+              segments: const [
+                ButtonSegment(
+                  value: FoodRating.green,
+                  icon: RatingDot(FoodRating.green),
+                  label: Text('Green: on plan'),
+                ),
+                ButtonSegment(
+                  value: FoodRating.red,
+                  icon: RatingDot(FoodRating.red),
+                  label: Text('Red: off plan'),
+                ),
+              ],
+              selected: {_rating},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() => _rating = s.single),
             ),
             if (_error != null)
               Padding(

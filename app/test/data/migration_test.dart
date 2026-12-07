@@ -5,6 +5,7 @@ import 'package:diet_exercise/app_version.dart';
 import 'package:diet_exercise/backup/backup_folders.dart';
 import 'package:diet_exercise/backup/backup_format.dart';
 import 'package:diet_exercise/core/day.dart';
+import 'package:diet_exercise/data/database.dart';
 import 'package:diet_exercise/data/migrations.dart';
 import 'package:diet_exercise/data/repositories/backup_repository.dart';
 import 'package:diet_exercise/data/repositories/settings_repository.dart';
@@ -118,6 +119,19 @@ void main() {
       expect(await SettingsRepository(db).profile(), isNotNull);
     });
   }
+
+  test('chips in a backup from before the labels come in green; a v4 '
+      'backup keeps each chip\'s label', () {
+    final v3 = readBackup(fixture(3).readAsStringSync()).data;
+    expect(v3.foodItems, isNotEmpty);
+    expect({for (final c in v3.foodItems) c.rating}, {FoodRating.green});
+
+    final v4 = readBackup(fixture(4).readAsStringSync()).data;
+    FoodRating label(String id) =>
+        v4.foodItems.firstWhere((c) => c.id == id).rating;
+    expect(label('seed-dal'), FoodRating.green);
+    expect(label('seed-beer'), FoodRating.red);
+  });
 
   test('a v2 backup\'s free-text food comes in as food without numbers', () {
     final data = readBackup(fixture(2).readAsStringSync()).data;

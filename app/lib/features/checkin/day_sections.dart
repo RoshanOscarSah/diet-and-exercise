@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../data/database.dart';
 import '../../logic/body.dart';
 import '../../logic/food_line.dart';
+import '../../logic/food_search.dart';
 import '../../logic/rules.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/number_pad.dart';
@@ -314,10 +315,75 @@ class SleepSection extends StatelessWidget {
 
 // ── Food ───────────────────────────────────────────────────
 
-class FoodSection extends StatelessWidget {
+/// The food chips under a search box. The same box takes food that isn't a
+/// chip: typed or dictated, then added with its protein and calories.
+class FoodSection extends StatefulWidget {
   const FoodSection({super.key, required this.view});
 
   final CheckInView view;
+
+  @override
+  State<FoodSection> createState() => _FoodSectionState();
+}
+
+class _FoodSectionState extends State<FoodSection> {
+  final _query = TextEditingController();
+  bool _busy = false;
+
+  CheckInView get view => widget.view;
+
+  @override
+  void didUpdateWidget(FoodSection old) {
+    super.didUpdateWidget(old);
+    if (old.view.day != view.day) _query.clear();
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  /// A chip found by searching clears the search, so the next food starts
+  /// from the green chips again.
+  Future<void> _tapChip(FoodItem item) async {
+    final cubit = context.read<CheckInCubit>();
+    if (_query.text.trim().isNotEmpty) {
+      FocusScope.of(context).unfocus();
+      setState(_query.clear);
+    }
+    await cubit.addFood(item);
+  }
+
+  Future<void> _addTyped() async {
+    final name = typedFoodName(_query.text);
+    if (name.isEmpty || _busy) return;
+    final cubit = context.read<CheckInCubit>();
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    try {
+      final numbers = await askFoodNumbers(context, name);
+      await cubit.addTypedFood(
+        name,
+        proteinG: numbers.proteinG,
+        kcal: numbers.kcal,
+      );
+      _query.clear();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _editNumbers(FoodEntry e) async {
+    final cubit = context.read<CheckInCubit>();
+    final numbers = await askFoodNumbers(
+      context,
+      e.name,
+      proteinG: e.proteinG,
+      kcal: e.kcal,
+    );
+    await cubit.setFoodNumbers(e.id, numbers.proteinG, numbers.kcal);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -327,6 +393,11 @@ class FoodSection extends StatelessWidget {
       final id = e.foodItemId;
       if (id != null) counts[id] = (counts[id] ?? 0) + 1;
     }
+    final ratings = {for (final f in view.foods) f.id: f.rating};
+    final query = _query.text.trim();
+    final shown = chipsFor(query, view.foods);
+    final hasRed = view.foods.any((f) => f.rating == FoodRating.red);
+    final note = lora(15, italic: true, color: Palette.muted);
     return Section(
       title: 'Food',
       trailing: TextButton(
@@ -339,18 +410,73 @@ class FoodSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final item in view.foods)
-                _FoodChip(
-                  item: item,
-                  count: counts[item.id] ?? 0,
-                  onTap: () => cubit.addFood(item),
+              Expanded(
+                child: TextField(
+                  controller: _query,
+                  minLines: 1,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (_) => setState(() {}),
+                  // Done with nothing matching adds it as typed food.
+                  onSubmitted: (_) {
+                    if (shown.isEmpty) _addTyped();
+                  },
+                  style: lora(18),
+                  decoration: InputDecoration(
+                    hintText: 'Search food, or type what you ate',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear the search',
+                            icon: const Icon(Icons.close),
+                            onPressed: () => setState(_query.clear),
+                          ),
+                  ),
                 ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: tapSize,
+                child: FilledButton(
+                  onPressed: _busy || typedFoodName(query).isEmpty
+                      ? null
+                      : _addTyped,
+                  child: const Text('Add'),
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 12),
+          if (shown.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in shown)
+                  _FoodChip(
+                    item: item,
+                    count: counts[item.id] ?? 0,
+                    onTap: () => _tapChip(item),
+                  ),
+              ],
+            ),
+          if (query.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              shown.isEmpty
+                  ? 'No chip matches. Add saves it as typed food.'
+                  : 'Not here? Add saves it as typed food.',
+              style: note,
+            ),
+          ] else if (hasRed) ...[
+            const SizedBox(height: 8),
+            Text('Red food shows when you search for it.', style: note),
+          ],
           if (view.snapshot.food.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text('Eaten', style: lora(15, color: Palette.muted)),
@@ -362,9 +488,8 @@ class FoodSection extends StatelessWidget {
                 for (final e in view.snapshot.food)
                   _EatenChip(
                     entry: e,
-                    onEdit: e.foodItemId != null
-                        ? null
-                        : () => _editNumbers(context, e),
+                    rating: ratings[e.foodItemId],
+                    onEdit: e.foodItemId != null ? null : () => _editNumbers(e),
                     onRemove: () {
                       HapticFeedback.selectionClick();
                       cubit.removeFood(e.id);
@@ -381,35 +506,9 @@ class FoodSection extends StatelessWidget {
               style: lora(15, italic: true, color: Palette.rust),
             ),
           ],
-          const SizedBox(height: 16),
-          _TypedFood(
-            key: ValueKey('typed-food-${view.day.key}'),
-            onAdd: (name) => _addTyped(context, name),
-          ),
         ],
       ),
     );
-  }
-
-  Future<void> _addTyped(BuildContext context, String name) async {
-    final cubit = context.read<CheckInCubit>();
-    final numbers = await askFoodNumbers(context, name);
-    await cubit.addTypedFood(
-      name,
-      proteinG: numbers.proteinG,
-      kcal: numbers.kcal,
-    );
-  }
-
-  Future<void> _editNumbers(BuildContext context, FoodEntry e) async {
-    final cubit = context.read<CheckInCubit>();
-    final numbers = await askFoodNumbers(
-      context,
-      e.name,
-      proteinG: e.proteinG,
-      kcal: e.kcal,
-    );
-    await cubit.setFoodNumbers(e.id, numbers.proteinG, numbers.kcal);
   }
 }
 
@@ -458,11 +557,15 @@ Future<({double? proteinG, int? kcal})> askFoodNumbers(
 class _EatenChip extends StatelessWidget {
   const _EatenChip({
     required this.entry,
+    required this.rating,
     required this.onEdit,
     required this.onRemove,
   });
 
   final FoodEntry entry;
+
+  /// The label of the chip it came from; null for typed food.
+  final FoodRating? rating;
   final VoidCallback? onEdit;
   final VoidCallback onRemove;
 
@@ -477,88 +580,28 @@ class _EatenChip extends StatelessWidget {
         : typed
         ? '${trimmedDecimal(p)} g · ${thousands(k)} kcal'
         : '${trimmedDecimal(p)} g';
+    final red = rating == FoodRating.red;
     return InputChip(
+      avatar: rating == null ? null : RatingDot(rating!),
       label: Text(
         '${entry.name} · $numbers',
         style: lora(15, color: known ? Palette.ink : Palette.rust),
       ),
-      tooltip: onEdit == null ? null : 'Protein and calories in ${entry.name}',
+      tooltip: onEdit == null
+          ? (red ? 'Red food: off the plan' : null)
+          : 'Protein and calories in ${entry.name}',
       onPressed: onEdit,
       backgroundColor: Palette.paperDeep,
-      side: known
-          ? BorderSide.none
-          : const BorderSide(color: Palette.rust, width: 1.2),
+      side: !known
+          ? const BorderSide(color: Palette.rust, width: 1.2)
+          : red
+          ? const BorderSide(color: Palette.red, width: 1.2)
+          : BorderSide.none,
       deleteIcon: const Icon(Icons.close, size: 18),
       deleteButtonTooltipMessage: 'Remove ${entry.name}',
       onDeleted: onRemove,
     );
   }
-}
-
-/// Food that isn't a chip: typed or dictated, then added with its numbers.
-class _TypedFood extends StatefulWidget {
-  const _TypedFood({super.key, required this.onAdd});
-
-  final Future<void> Function(String name) onAdd;
-
-  @override
-  State<_TypedFood> createState() => _TypedFoodState();
-}
-
-class _TypedFoodState extends State<_TypedFood> {
-  final _controller = TextEditingController();
-  bool _busy = false;
-
-  Future<void> _add() async {
-    final name = typedFoodName(_controller.text);
-    if (name.isEmpty || _busy) return;
-    FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
-    try {
-      await widget.onAdd(name);
-      _controller.clear();
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Expanded(
-        child: TextField(
-          controller: _controller,
-          minLines: 1,
-          maxLines: 3,
-          textInputAction: TextInputAction.done,
-          textCapitalization: TextCapitalization.sentences,
-          onSubmitted: (_) => _add(),
-          onChanged: (_) => setState(() {}),
-          style: lora(18),
-          decoration: const InputDecoration(
-            hintText: 'Something else you ate. Dictation works.',
-          ),
-        ),
-      ),
-      const SizedBox(width: 8),
-      SizedBox(
-        height: tapSize,
-        child: FilledButton(
-          onPressed: _busy || typedFoodName(_controller.text).isEmpty
-              ? null
-              : _add,
-          child: const Text('Add'),
-        ),
-      ),
-    ],
-  );
 }
 
 class _FoodChip extends StatelessWidget {
@@ -575,14 +618,20 @@ class _FoodChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final picked = count > 0;
+    final red = item.rating == FoodRating.red;
     return Semantics(
       button: true,
       label:
-          'Add ${item.name}, ${trimmedDecimal(item.proteinG)} grams protein, ${item.kcal} calories${picked ? ', added $count' : ''}',
+          'Add ${item.name}, ${red ? 'red, off the plan' : 'green'}, ${trimmedDecimal(item.proteinG)} grams protein, ${item.kcal} calories${picked ? ', added $count' : ''}',
       excludeSemantics: true,
       child: Material(
         color: picked ? Palette.ink : Palette.paperDeep.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: red
+              ? const BorderSide(color: Palette.red, width: 1.4)
+              : BorderSide.none,
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () {
@@ -605,13 +654,20 @@ class _FoodChip extends StatelessWidget {
                       color: picked ? Palette.paper : Palette.ink,
                     ),
                   ),
-                  Text(
-                    '${trimmedDecimal(item.proteinG)} g · ${item.kcal} kcal',
-                    style: lora(
-                      13,
-                      color: picked ? Palette.paperDeep : Palette.muted,
-                      features: tabular,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RatingDot(item.rating),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${trimmedDecimal(item.proteinG)} g · ${item.kcal} kcal',
+                        style: lora(
+                          13,
+                          color: picked ? Palette.paperDeep : Palette.muted,
+                          features: tabular,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

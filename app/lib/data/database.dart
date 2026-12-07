@@ -19,6 +19,12 @@ enum MissedKind { skipped, forgotten, replaced }
 /// Stored by name: never rename one.
 enum MissedReason { travel, work, tired, unwell, noReason }
 
+/// A food chip's label (schema v4). [green] fits the plan. [red] is food
+/// the plan steers away from (fried, sweet, sugary drinks, alcohol, packet
+/// snacks): it is still logged honestly, but only shows when searched for
+/// and stays marked red. Stored by name: never rename one.
+enum FoodRating { green, red }
+
 /// One row per calendar day: body, sleep, Move, the three adherence toggles
 /// and the free-text boxes. Every field is optional.
 class DayLogs extends Table {
@@ -110,6 +116,10 @@ class FoodItems extends Table {
   /// Hidden from the chips but kept, because past entries came from it.
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
   DateTimeColumn get updatedAt => dateTime()();
+
+  /// Green or red (schema v4). Chips made before it are green.
+  TextColumn get rating =>
+      textEnum<FoodRating>().withDefault(const Constant('green'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -220,7 +230,7 @@ class AppDatabase extends _$AppDatabase {
   /// schema, and add a backup fixture. See the README. It is a literal number
   /// because drift_dev reads it from the source; a test keeps the two equal.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

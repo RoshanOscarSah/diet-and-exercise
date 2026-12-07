@@ -103,7 +103,7 @@ void main() {
         'Still to log today: food and the run.',
       );
 
-      await FoodRepository(db, clock: clock).seedIfEmpty();
+      await FoodRepository(db, clock: clock).seedMissing();
       await logs.addFood(thursday, (await db.select(db.foodItems).get()).first);
       await logs.chooseSession(thursday, 'run');
       await logs.setDone(thursday, 'run', true);

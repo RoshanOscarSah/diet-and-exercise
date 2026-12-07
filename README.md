@@ -76,7 +76,10 @@ One screen per day, today first. Arrows step back through earlier days. Every ta
 - **Body.** Morning weight (one decimal), waist (weekly), and the Watch's Move calories. With [Apple Health](#apple-health) connected, these fill in by themselves and say "from Health"; a typed value always wins. Waist ÷ height is shown against the three bands, with the centimetres to the next one. Height comes from the first-launch screen, never from the repository.
 - **Steps and exercise minutes** from Apple Health, when connected. Pull down to read Health again.
 - **Sleep.** Bed and wake times, or Health's night; hours are worked out. **Same as the night before** fills both.
-- **Food.** Quick-add chips with protein and calories. Tapping adds; the eaten list removes. Protein and calories stay large at the top against 120 g and 1,800 kcal. **Edit chips** adds, changes, hides and reorders them.
+- **Food.** Quick-add chips with protein and calories. Tapping adds; the eaten list removes. Protein and calories stay large at the top against 120 g and 1,800 kcal. **Edit chips** adds, changes, hides and reorders them, and sets each one green or red.
+  - The chips cover what is usually eaten here: khaja sets, khana, momo, curries, chiya, milk, dahi, fruit, and the outside food too. Each serving's numbers are an estimate; change any of them in Edit chips. New chips added in an update reach an existing install at its next launch, after the chips it has; hidden or changed chips are left as they are.
+  - Each chip is **green** (fits the plan) or **red** (fried, sweet, sugary drinks, packet snacks, alcohol). Only green chips are listed. Red food shows only when searched for, so it is never one tap away, but it is still logged honestly, with a red dot and border in the eaten list.
+  - The search box filters the chips as you type, by any word in the name ("coke", "kurkure", "kfc"). Every word has to match. A chip found by search clears the search when tapped.
   - Anything else is typed (dictation works) and added with **Add**, which asks for its protein, then its calories, on the keypad. A best guess is fine.
   - Left empty, a number stays unknown. The item shows **no numbers** in rust, the totals show **+?** with what is missing, and protein, calories and deficit read *incomplete*. Unknown food is never counted as zero. Tap the item to add its numbers later.
 - **Diet.** Three yes/no answers: half rice, anything deep-fried, ate out or drank.
@@ -220,9 +223,9 @@ Pretty-printed JSON, readable as it is:
   "manifest": {
     "format": "diet-and-exercise-backup",
     "appVersion": "1.0.0+1",
-    "schemaVersion": 3,
+    "schemaVersion": 4,
     "exportedAt": "2026-12-04T15:00:00.000Z",
-    "recordCounts": { "dayLogs": 2, "sessionLogs": 2, "exerciseLogs": 2, "foodItems": 13, "foodEntries": 2, "missedSessions": 1, "settings": 5 },
+    "recordCounts": { "dayLogs": 2, "sessionLogs": 2, "exerciseLogs": 2, "foodItems": 65, "foodEntries": 2, "missedSessions": 1, "settings": 5 },
     "dateRange": { "from": "2026-12-01", "to": "2026-12-04" },
     "dataHash": "f0d7…"
   },
@@ -242,8 +245,9 @@ Pretty-printed JSON, readable as it is:
 - `health` holds what was read from Apple Health, apart from what was typed. Schema v1 backups have none and still import.
 - A food entry's `proteinG` and `kcal` are left out when they aren't known. Typed food has no `foodItemId`.
 - A missed session's `note` says what was done instead, when `kind` is `replaced`.
+- A food chip's `rating` is `green` or `red`. Backups from before schema v4 have none, and their chips come in green.
 - Schema v1 and v2 backups had a free-text `foodNote` on each day. They come in with it moved into a food entry with no numbers, as the database migration does.
-- `test/fixtures/backups/backup_v3.json` is a full example, with made-up numbers.
+- `test/fixtures/backups/backup_v4.json` is a full example, with made-up numbers.
 
 ### Schema changes and migrations
 
@@ -336,7 +340,8 @@ The tests cover:
 - **Rules and maths:** each rule, the deficit (71 kg, 168 cm, 30, male gives 1,615 kcal resting), WHtR bands, sleep across midnight.
 - **History:** streaks, gaps, personal bests, missed days.
 - **Backup:** the manifest, round trip, merge and replace, undo, every rejection message, automatic backups keeping seven, the reminder.
-- **Migrations:** version numbers agree, every version has a dump and a fixture, no column is ever dropped, and every fixture still imports. Each real migration keeps every row: v2 → v3 moves free-text food into entries with no numbers, and a v2 backup's free-text food upgrades the same way.
+- **Migrations:** version numbers agree, every version has a dump and a fixture, no column is ever dropped, and every fixture still imports. Each real migration keeps every row: v2 → v3 moves free-text food into entries with no numbers, and a v2 backup's free-text food upgrades the same way; v3 → v4 labels every existing chip green, as a v3 backup's chips come in.
+- **Food chips:** a new install gets every chip in order; an older install gets only the new ones, after its own, with hidden, changed and its own chips left alone, and a second run adds nothing; a chip saved red in Edit chips; search showing only green chips when empty, finding red ones by any word and needing every word to match.
 - **Food without numbers:** typed food without numbers makes totals, rules, the CHECK-IN block and the weekly review incomplete rather than zero, until its numbers are added; known amounts still decide a rule when they can.
 - **Replaced sessions:** changing an answer from skipped, the session rule, the Replaced line, the week's ↺, the weekly counts and the longest gap.
 - **Repairs:** rounds counted before "count = done" are filled once, keeping what was entered and leaving later sessions alone.
@@ -344,7 +349,7 @@ The tests cover:
 - **Progress:** 7-day averages and gaps, sessions per week, bests, when photos are due and which set to compare.
 - **Apple Health:** nothing read until connected, a typed value always wins, failed or empty reads change nothing, unchanged values aren't rewritten; sleep and weight picked from Health's samples.
 - **Photos:** save, replace, delete, kept out of device backups, copied by Export everything and never in the JSON.
-- **Screens:** the workout screen's hold timer, rest timer and rounds; the week's statuses; the progress view; typed food on the keypads; "Did something else" on a past day.
+- **Screens:** the workout screen's hold timer, rest timer and rounds; the week's statuses; the progress view; typed food on the keypads; red chips hidden until searched for, then logged marked red with the search cleared; "Did something else" on a past day.
 - **Timers:** counting against the clock, pause, reset, firing once.
 - **Reminders:** each day's session and text, the evening reminder naming only what is missing, photo and waist due dates and snoozes, nothing before the first tracked day, each switch and time, settings kept and read back, the permission asked once, and the Settings section.
 

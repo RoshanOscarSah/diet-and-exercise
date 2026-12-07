@@ -1,0 +1,900 @@
+{
+  "manifest": {
+    "format": "diet-and-exercise-backup",
+    "appVersion": "1.0.0+2",
+    "schemaVersion": 4,
+    "exportedAt": "2026-12-04T15:00:00.000Z",
+    "recordCounts": {
+      "dayLogs": 3,
+      "sessionLogs": 2,
+      "exerciseLogs": 2,
+      "foodItems": 65,
+      "foodEntries": 4,
+      "missedSessions": 2,
+      "settings": 5
+    },
+    "dateRange": {
+      "from": "2026-12-01",
+      "to": "2026-12-04"
+    },
+    "dataHash": "1f64af72e0272ce553807454aeb84e3f72fc099a0ae5ac1e96a1653a9cbb1296"
+  },
+  "dayLogs": [
+    {
+      "date": "2026-12-02",
+      "weightKg": 80.5,
+      "waistCm": 90.0,
+      "bedTime": "22:45",
+      "wakeTime": "06:15",
+      "moveKcal": 500,
+      "halfRice": true,
+      "fried": false,
+      "ateOut": false,
+      "note": "sample note",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "date": "2026-12-03",
+      "updatedAt": "2026-12-04T08:00:00.000Z",
+      "health": {
+        "steps": 11250,
+        "exerciseMinutes": 62,
+        "moveKcal": 610,
+        "weightKg": 80.2,
+        "bedTime": "23:10",
+        "wakeTime": "06:40",
+        "readAt": "2026-12-03T16:00:00.000Z"
+      }
+    },
+    {
+      "date": "2026-12-04",
+      "weightKg": 80.5,
+      "waistCm": 90.0,
+      "bedTime": "22:45",
+      "wakeTime": "06:15",
+      "moveKcal": 500,
+      "halfRice": true,
+      "fried": false,
+      "ateOut": false,
+      "note": "sample note",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "sessionLogs": [
+    {
+      "id": "aca95fa786633fb60e6677c2ee96041e",
+      "date": "2026-12-02",
+      "sessionId": "strength-a",
+      "rounds": 2,
+      "done": false,
+      "updatedAt": "2026-12-04T08:00:00.000Z",
+      "exercises": [
+        {
+          "exerciseId": "plank",
+          "reps": [
+            45
+          ],
+          "updatedAt": "2026-12-04T08:00:00.000Z"
+        },
+        {
+          "exerciseId": "push-up",
+          "reps": [
+            7,
+            6
+          ],
+          "effort": "failure",
+          "updatedAt": "2026-12-04T08:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "2c95545e5ac49c5725671712d8b09fcc",
+      "date": "2026-12-03",
+      "sessionId": "run",
+      "rounds": 0,
+      "done": true,
+      "updatedAt": "2026-12-04T08:00:00.000Z",
+      "exercises": []
+    }
+  ],
+  "foodItems": [
+    {
+      "id": "seed-scoop",
+      "name": "1 scoop protein in water",
+      "shortName": "scoop",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "sortOrder": 0,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-banana",
+      "name": "Banana",
+      "shortName": "banana",
+      "proteinG": 1.0,
+      "kcal": 105,
+      "sortOrder": 1,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chana",
+      "name": "Roasted chana, 40 g",
+      "shortName": "chana",
+      "proteinG": 8.0,
+      "kcal": 160,
+      "sortOrder": 2,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-eggs-2",
+      "name": "2 boiled eggs",
+      "shortName": "2 eggs",
+      "proteinG": 12.0,
+      "kcal": 140,
+      "sortOrder": 3,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-eggs-3",
+      "name": "3 boiled eggs",
+      "shortName": "3 eggs",
+      "proteinG": 18.0,
+      "kcal": 210,
+      "sortOrder": 4,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-veg-khana",
+      "name": "Veg khana, half rice + dal",
+      "shortName": "veg khana half rice",
+      "proteinG": 18.0,
+      "kcal": 480,
+      "sortOrder": 5,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chicken-khana",
+      "name": "Chicken khana, half rice",
+      "shortName": "chicken khana half rice",
+      "proteinG": 40.0,
+      "kcal": 550,
+      "sortOrder": 6,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chicken",
+      "name": "Chicken 150 g",
+      "shortName": "chicken 150 g",
+      "proteinG": 45.0,
+      "kcal": 250,
+      "sortOrder": 7,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fish",
+      "name": "Fish 150 g",
+      "shortName": "fish 150 g",
+      "proteinG": 32.0,
+      "kcal": 220,
+      "sortOrder": 8,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-soya",
+      "name": "Soya chunks, 100 g dry",
+      "shortName": "soya 100 g",
+      "proteinG": 52.0,
+      "kcal": 345,
+      "sortOrder": 9,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-tuna",
+      "name": "Canned tuna, 1 tin",
+      "shortName": "tuna",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "sortOrder": 10,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fruit",
+      "name": "Mixed fruit, half plate",
+      "shortName": "fruit",
+      "proteinG": 1.0,
+      "kcal": 110,
+      "sortOrder": 11,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-mohi",
+      "name": "Glass of mohi",
+      "shortName": "mohi",
+      "proteinG": 4.0,
+      "kcal": 80,
+      "sortOrder": 12,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-milk",
+      "name": "Glass of milk, 250 ml",
+      "shortName": "milk",
+      "proteinG": 8.0,
+      "kcal": 150,
+      "sortOrder": 13,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chiya",
+      "name": "Milk tea (chiya)",
+      "shortName": "chiya",
+      "proteinG": 2.0,
+      "kcal": 80,
+      "sortOrder": 14,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-green-tea",
+      "name": "Green tea",
+      "shortName": "green tea",
+      "proteinG": 0.0,
+      "kcal": 0,
+      "sortOrder": 15,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-coffee",
+      "name": "Milk coffee",
+      "shortName": "coffee",
+      "proteinG": 4.0,
+      "kcal": 100,
+      "sortOrder": 16,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-khaja-set",
+      "name": "Khaja set: chiura, aloo, egg",
+      "shortName": "khaja set",
+      "proteinG": 13.0,
+      "kcal": 480,
+      "sortOrder": 17,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chicken-momo",
+      "name": "Chicken momo, 10 steamed",
+      "shortName": "chicken momo",
+      "proteinG": 22.0,
+      "kcal": 420,
+      "sortOrder": 18,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chicken-curry",
+      "name": "Chicken curry, 1 bowl",
+      "shortName": "chicken curry",
+      "proteinG": 28.0,
+      "kcal": 320,
+      "sortOrder": 19,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-mutton",
+      "name": "Mutton curry, 150 g meat",
+      "shortName": "mutton curry",
+      "proteinG": 35.0,
+      "kcal": 420,
+      "sortOrder": 20,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-sekuwa",
+      "name": "Chicken sekuwa, 1 plate",
+      "shortName": "sekuwa",
+      "proteinG": 35.0,
+      "kcal": 330,
+      "sortOrder": 21,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-egg-curry",
+      "name": "Egg curry, 2 eggs",
+      "shortName": "egg curry",
+      "proteinG": 13.0,
+      "kcal": 250,
+      "sortOrder": 22,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-paneer",
+      "name": "Paneer, 100 g",
+      "shortName": "paneer",
+      "proteinG": 18.0,
+      "kcal": 290,
+      "sortOrder": 23,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-dahi",
+      "name": "Dahi (curd), 1 bowl",
+      "shortName": "dahi",
+      "proteinG": 7.0,
+      "kcal": 120,
+      "sortOrder": 24,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-dal",
+      "name": "Dal, 1 bowl",
+      "shortName": "dal",
+      "proteinG": 9.0,
+      "kcal": 150,
+      "sortOrder": 25,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-rajma",
+      "name": "Rajma, 1 bowl",
+      "shortName": "rajma",
+      "proteinG": 9.0,
+      "kcal": 210,
+      "sortOrder": 26,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-rice-half",
+      "name": "Rice (bhat), half plate",
+      "shortName": "half rice",
+      "proteinG": 4.0,
+      "kcal": 200,
+      "sortOrder": 27,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-roti",
+      "name": "Roti, 1",
+      "shortName": "roti",
+      "proteinG": 3.0,
+      "kcal": 100,
+      "sortOrder": 28,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-tarkari",
+      "name": "Saag or tarkari, 1 bowl",
+      "shortName": "tarkari",
+      "proteinG": 3.0,
+      "kcal": 120,
+      "sortOrder": 29,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-makai",
+      "name": "Roasted makai (corn), 1 cob",
+      "shortName": "makai",
+      "proteinG": 4.0,
+      "kcal": 130,
+      "sortOrder": 30,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-apple",
+      "name": "Apple",
+      "shortName": "apple",
+      "proteinG": 0.5,
+      "kcal": 95,
+      "sortOrder": 31,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-badam",
+      "name": "Peanuts (badam), 30 g",
+      "shortName": "badam",
+      "proteinG": 8.0,
+      "kcal": 170,
+      "sortOrder": 32,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-muesli",
+      "name": "Muesli with milk, 1 bowl",
+      "shortName": "muesli",
+      "proteinG": 12.0,
+      "kcal": 350,
+      "sortOrder": 33,
+      "archived": false,
+      "rating": "green",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-biscuits",
+      "name": "Biscuits, 4 pieces",
+      "shortName": "biscuits",
+      "proteinG": 2.0,
+      "kcal": 160,
+      "sortOrder": 34,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chips",
+      "name": "Chips or Kurkure, 1 packet",
+      "shortName": "chips",
+      "proteinG": 3.0,
+      "kcal": 270,
+      "sortOrder": 35,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-soft-drink",
+      "name": "Soft drink (Coke, Sting), 500 ml",
+      "shortName": "soft drink",
+      "proteinG": 0.0,
+      "kcal": 210,
+      "sortOrder": 36,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-juice",
+      "name": "Packed juice (Frooti, Real), 200 ml",
+      "shortName": "packed juice",
+      "proteinG": 0.0,
+      "kcal": 120,
+      "sortOrder": 37,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chatpate",
+      "name": "Chatpate, 1 plate",
+      "shortName": "chatpate",
+      "proteinG": 5.0,
+      "kcal": 250,
+      "sortOrder": 38,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-pani-puri",
+      "name": "Pani puri, 1 plate",
+      "shortName": "pani puri",
+      "proteinG": 4.0,
+      "kcal": 220,
+      "sortOrder": 39,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-samosa",
+      "name": "Samosa, 1",
+      "shortName": "samosa",
+      "proteinG": 4.0,
+      "kcal": 260,
+      "sortOrder": 40,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-pakoda",
+      "name": "Pakoda, 1 plate",
+      "shortName": "pakoda",
+      "proteinG": 7.0,
+      "kcal": 350,
+      "sortOrder": 41,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-paratha",
+      "name": "Aloo paratha, 1",
+      "shortName": "paratha",
+      "proteinG": 6.0,
+      "kcal": 300,
+      "sortOrder": 42,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chicken-biryani",
+      "name": "Chicken biryani, 1 plate",
+      "shortName": "chicken biryani",
+      "proteinG": 30.0,
+      "kcal": 750,
+      "sortOrder": 43,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chowmein",
+      "name": "Chicken chowmein, 1 plate",
+      "shortName": "chicken chowmein",
+      "proteinG": 20.0,
+      "kcal": 600,
+      "sortOrder": 44,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fried-rice",
+      "name": "Chicken fried rice, 1 plate",
+      "shortName": "fried rice",
+      "proteinG": 20.0,
+      "kcal": 600,
+      "sortOrder": 45,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chau-chau",
+      "name": "Chau chau or Wai Wai, 1 packet",
+      "shortName": "chau chau",
+      "proteinG": 6.0,
+      "kcal": 350,
+      "sortOrder": 46,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fried-momo",
+      "name": "Fried momo, 10",
+      "shortName": "fried momo",
+      "proteinG": 20.0,
+      "kcal": 600,
+      "sortOrder": 47,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-katti-roll",
+      "name": "Chicken katti roll",
+      "shortName": "katti roll",
+      "proteinG": 18.0,
+      "kcal": 450,
+      "sortOrder": 48,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fried-chicken",
+      "name": "Fried chicken (KFC), 2 pieces",
+      "shortName": "fried chicken",
+      "proteinG": 32.0,
+      "kcal": 500,
+      "sortOrder": 49,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chilli-chicken",
+      "name": "Chilli chicken, 1 plate",
+      "shortName": "chilli chicken",
+      "proteinG": 25.0,
+      "kcal": 450,
+      "sortOrder": 50,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-sausage",
+      "name": "Sausage, 2",
+      "shortName": "sausage",
+      "proteinG": 10.0,
+      "kcal": 220,
+      "sortOrder": 51,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-naan",
+      "name": "Butter naan, 1",
+      "shortName": "naan",
+      "proteinG": 8.0,
+      "kcal": 300,
+      "sortOrder": 52,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-pizza",
+      "name": "Pizza, 2 slices",
+      "shortName": "pizza",
+      "proteinG": 22.0,
+      "kcal": 550,
+      "sortOrder": 53,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-burger",
+      "name": "Burger",
+      "shortName": "burger",
+      "proteinG": 25.0,
+      "kcal": 500,
+      "sortOrder": 54,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-fries",
+      "name": "French fries, 1 plate",
+      "shortName": "fries",
+      "proteinG": 4.0,
+      "kcal": 400,
+      "sortOrder": 55,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-laphing",
+      "name": "Laphing, 1 plate",
+      "shortName": "laphing",
+      "proteinG": 3.0,
+      "kcal": 300,
+      "sortOrder": 56,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-mustang-aloo",
+      "name": "Mustang aloo, 1 plate",
+      "shortName": "mustang aloo",
+      "proteinG": 4.0,
+      "kcal": 350,
+      "sortOrder": 57,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-sweets",
+      "name": "Sweets (laddu, peda, gudpak), 2 pieces",
+      "shortName": "sweets",
+      "proteinG": 3.0,
+      "kcal": 300,
+      "sortOrder": 58,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-jeri",
+      "name": "Jeri (jalebi), 100 g",
+      "shortName": "jeri",
+      "proteinG": 2.0,
+      "kcal": 400,
+      "sortOrder": 59,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-chocolate",
+      "name": "Chocolate bar",
+      "shortName": "chocolate",
+      "proteinG": 3.0,
+      "kcal": 250,
+      "sortOrder": 60,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-ice-cream",
+      "name": "Ice cream, 1 cup",
+      "shortName": "ice cream",
+      "proteinG": 3.0,
+      "kcal": 200,
+      "sortOrder": 61,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-cake",
+      "name": "Cake or donut, 1 piece",
+      "shortName": "cake",
+      "proteinG": 4.0,
+      "kcal": 350,
+      "sortOrder": 62,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-lassi",
+      "name": "Sweet lassi, 1 glass",
+      "shortName": "lassi",
+      "proteinG": 8.0,
+      "kcal": 250,
+      "sortOrder": 63,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "seed-beer",
+      "name": "Beer, 650 ml bottle",
+      "shortName": "beer",
+      "proteinG": 2.0,
+      "kcal": 290,
+      "sortOrder": 64,
+      "archived": false,
+      "rating": "red",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "foodEntries": [
+    {
+      "id": "4c904ead2e7aca943061188925107574",
+      "date": "2026-12-02",
+      "foodItemId": "seed-scoop",
+      "name": "scoop",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "eatenAt": "2026-12-02T06:15:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "7614dd0e7300da60ebfeebf049564838",
+      "date": "2026-12-02",
+      "name": "green tea",
+      "proteinG": 0.0,
+      "kcal": 0,
+      "eatenAt": "2026-12-02T08:00:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "4b0b176344ffd2e8c52a6b7d02461c60",
+      "date": "2026-12-04",
+      "foodItemId": "seed-scoop",
+      "name": "scoop",
+      "proteinG": 25.0,
+      "kcal": 120,
+      "eatenAt": "2026-12-04T08:00:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "id": "53b593e7bf97a732e2a6fb893053a27b",
+      "date": "2026-12-04",
+      "name": "momo, 4 pieces",
+      "eatenAt": "2026-12-04T08:00:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "missedSessions": [
+    {
+      "date": "2026-12-01",
+      "sessionId": "run",
+      "kind": "skipped",
+      "reason": "work",
+      "answeredAt": "2026-12-04T08:00:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "date": "2026-12-04",
+      "sessionId": "strength-b",
+      "kind": "replaced",
+      "note": "long hike",
+      "answeredAt": "2026-12-04T08:00:00.000Z",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ],
+  "settings": [
+    {
+      "key": "activeEnergyFactor",
+      "value": 0.7,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "age",
+      "value": 40,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "heightCm",
+      "value": 175.0,
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "sex",
+      "value": "female",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    },
+    {
+      "key": "startDate",
+      "value": "2026-12-02",
+      "updatedAt": "2026-12-04T08:00:00.000Z"
+    }
+  ]
+}

@@ -33,7 +33,7 @@ void main() {
         db = memoryDb();
         clock = FixedClock(DateTime(2026, 12, 4, 7));
         final foods = FoodRepository(db, clock: clock);
-        await foods.seedIfEmpty();
+        await foods.seedMissing();
         cubit = CheckInCubit(
           logs: LogRepository(db, clock: clock),
           foods: foods,

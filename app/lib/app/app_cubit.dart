@@ -96,6 +96,7 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
 
   Future<AppReady> _ready(Profile profile) async {
     await _repairCountedRoundsOnce();
+    await _addNewChipsQuietly();
     unawaited(_remindersQuietly());
     return AppReady(
       profile: profile,
@@ -113,6 +114,14 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
       if (await _services.settings.meta(key) != null) return;
       await _services.logs.repairCountedRounds(_services.plan);
       await _services.settings.setMetaTime(key, _services.clock.now());
+    } catch (_) {}
+  }
+
+  /// Chips added to the starting set in an update reach this install. Never
+  /// in the way of opening the app.
+  Future<void> _addNewChipsQuietly() async {
+    try {
+      await _services.foods.seedMissing();
     } catch (_) {}
   }
 
@@ -186,7 +195,7 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
     double? startWaistCm,
   }) async {
     await _services.settings.saveProfile(profile);
-    await _services.foods.seedIfEmpty();
+    await _services.foods.seedMissing();
     if (startWeightKg != null || startWaistCm != null) {
       await _services.logs.updateDay(
         profile.startDate,

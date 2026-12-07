@@ -6,7 +6,7 @@ import 'database.dart';
 
 /// The schema version this build of the app writes, for both the database and
 /// backup files.
-const currentSchemaVersion = 3;
+const currentSchemaVersion = 4;
 
 /// One step of the migration runner.
 class MigrationStep {
@@ -56,6 +56,10 @@ final Map<int, MigrationStep> migrationSteps = {
       await moveFoodNotes(db);
     },
   ),
+  // Every chip so far is green; new chips come from FoodRepository.seed.
+  4: MigrationStep('A green or red label on food chips', (m, db) async {
+    await m.addColumn(db.foodItems, db.foodItems.rating);
+  }),
 };
 
 /// Moves each day's free-text food box into a food entry with no numbers,

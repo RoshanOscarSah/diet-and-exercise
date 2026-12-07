@@ -12,6 +12,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -256,6 +257,70 @@ void main() {
 
         final rows = await newDb.select(newDb.schemaMigrations).get();
         expect([for (final r in rows) r.version], [1, 2, 3]);
+      },
+    );
+  });
+
+  test('migration from v3 to v4 labels every existing chip green and '
+      'keeps it as it was', () async {
+    const updated = '2026-12-06T01:00:00.000Z';
+    final ledger = [
+      for (final (v, what) in [
+        (1, 'Created at this version'),
+        (2, 'Add Apple Health values to day logs'),
+        (3, 'Food without numbers'),
+      ])
+        v3.SchemaMigrationsData(
+          version: v,
+          description: what,
+          appliedAt: updated,
+        ),
+    ];
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.foodItems, [
+          const v3.FoodItemsData(
+            id: 'scoop',
+            name: '1 scoop protein in water',
+            shortName: 'scoop',
+            proteinG: 25,
+            kcal: 120,
+            sortOrder: 0,
+            archived: 0,
+            updatedAt: updated,
+          ),
+          const v3.FoodItemsData(
+            id: 'old',
+            name: 'An archived chip',
+            shortName: 'old',
+            proteinG: 3,
+            kcal: 90,
+            sortOrder: 1,
+            archived: 1,
+            updatedAt: updated,
+          ),
+        ]);
+        batch.insertAll(oldDb.schemaMigrations, ledger);
+      },
+      validateItems: (newDb) async {
+        final chips = await (newDb.select(
+          newDb.foodItems,
+        )..orderBy([(t) => OrderingTerm.asc(t.sortOrder)])).get();
+        expect([for (final c in chips) c.id], ['scoop', 'old']);
+        expect([for (final c in chips) c.rating], ['green', 'green']);
+        expect(chips.first.proteinG, 25);
+        expect(chips.first.kcal, 120);
+        expect(chips.last.archived, 1);
+        expect(chips.last.updatedAt, updated);
+
+        final rows = await newDb.select(newDb.schemaMigrations).get();
+        expect([for (final r in rows) r.version], [1, 2, 3, 4]);
       },
     );
   });

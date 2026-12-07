@@ -7,6 +7,7 @@ import 'package:diet_exercise/core/clock.dart';
 import 'package:diet_exercise/data/database.dart';
 import 'package:diet_exercise/data/migrations.dart';
 import 'package:diet_exercise/data/repositories/backup_repository.dart';
+import 'package:diet_exercise/data/repositories/food_repository.dart';
 import 'package:diet_exercise/data/repositories/settings_repository.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +62,7 @@ void main() {
       );
       final counts = manifest['recordCounts']! as Map<String, Object?>;
       expect(counts['dayLogs'], 3);
-      expect(counts['foodItems'], 13);
+      expect(counts['foodItems'], FoodRepository.seed.length);
       expect(counts['missedSessions'], 2);
       expect(manifest['dateRange'], {'from': '2026-12-01', 'to': '2026-12-04'});
       expect(await File('${file.path}.part').exists(), isFalse);

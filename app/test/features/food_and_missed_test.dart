@@ -35,7 +35,7 @@ void main() {
     clock = FixedClock(DateTime(2026, 12, 4, 9));
     logs = LogRepository(db, clock: clock);
     foods = FoodRepository(db, clock: clock);
-    await foods.seedIfEmpty();
+    await foods.seedMissing();
   }
 
   // Widget tests open the database inside runAsync instead.
@@ -417,6 +417,66 @@ void main() {
       expect(find.textContaining('Tap food marked "no numbers"'), findsNothing);
       food = (cubit.state as CheckInReady).view.snapshot.food.single;
       expect(food.kcal, 450);
+      await close(tester);
+    });
+
+    testWidgets('red chips stay hidden until searched for; one found by '
+        'search is logged marked red and the search clears', (tester) async {
+      await open(tester, friday, (view) => FoodSection(view: view));
+      const beer = 'Beer, 650 ml bottle';
+      expect(find.text('Dal, 1 bowl'), findsOneWidget);
+      expect(find.text(beer), findsNothing);
+      expect(
+        find.text('Red food shows when you search for it.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byType(TextField), 'beer');
+      await tester.pump();
+      expect(find.text(beer), findsOneWidget);
+      expect(find.text('Dal, 1 bowl'), findsNothing);
+      expect(
+        find.text('Not here? Add saves it as typed food.'),
+        findsOneWidget,
+      );
+      final shape =
+          tester
+                  .widget<Material>(
+                    find
+                        .ancestor(
+                          of: find.text(beer),
+                          matching: find.byType(Material),
+                        )
+                        .first,
+                  )
+                  .shape!
+              as RoundedRectangleBorder;
+      expect(shape.side.color, Palette.red);
+
+      await tap(tester, find.text(beer));
+      final eaten = find.text('beer · 2 g'); // the short name
+      expect(eaten, findsOneWidget);
+      expect(find.text(beer), findsNothing); // hidden again
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      final chip = tester.widget<InputChip>(
+        find.ancestor(of: eaten, matching: find.byType(InputChip)),
+      );
+      expect(chip.side?.color, Palette.red);
+      expect(chip.tooltip, 'Red food: off the plan');
+      final food = (cubit.state as CheckInReady).view.snapshot.food.single;
+      expect(food.foodItemId, 'seed-beer');
+      expect(food.kcal, 290);
+
+      // Nothing matches: Add saves it as typed food.
+      await tester.enterText(find.byType(TextField), 'thukpa');
+      await tester.pump();
+      expect(
+        find.text('No chip matches. Add saves it as typed food.'),
+        findsOneWidget,
+      );
       await close(tester);
     });
 

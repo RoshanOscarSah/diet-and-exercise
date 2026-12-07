@@ -2014,6 +2014,16 @@ class $FoodItemsTable extends FoodItems
     requiredDuringInsert: true,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<FoodRating, String> rating =
+      GeneratedColumn<String>(
+        'rating',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('green'),
+      ).withConverter<FoodRating>($FoodItemsTable.$converterrating);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     name,
@@ -2023,6 +2033,7 @@ class $FoodItemsTable extends FoodItems
     sortOrder,
     archived,
     updatedAt,
+    rating,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2136,6 +2147,12 @@ class $FoodItemsTable extends FoodItems
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      rating: $FoodItemsTable.$converterrating.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}rating'],
+        )!,
+      ),
     );
   }
 
@@ -2143,6 +2160,9 @@ class $FoodItemsTable extends FoodItems
   $FoodItemsTable createAlias(String alias) {
     return $FoodItemsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<FoodRating, String, String> $converterrating =
+      const EnumNameConverter<FoodRating>(FoodRating.values);
 }
 
 class FoodItem extends DataClass implements Insertable<FoodItem> {
@@ -2160,6 +2180,9 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
   /// Hidden from the chips but kept, because past entries came from it.
   final bool archived;
   final DateTime updatedAt;
+
+  /// Green or red (schema v4). Chips made before it are green.
+  final FoodRating rating;
   const FoodItem({
     required this.id,
     required this.name,
@@ -2169,6 +2192,7 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
     required this.sortOrder,
     required this.archived,
     required this.updatedAt,
+    required this.rating,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2181,6 +2205,11 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
     map['sort_order'] = Variable<int>(sortOrder);
     map['archived'] = Variable<bool>(archived);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    {
+      map['rating'] = Variable<String>(
+        $FoodItemsTable.$converterrating.toSql(rating),
+      );
+    }
     return map;
   }
 
@@ -2194,6 +2223,7 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
       sortOrder: Value(sortOrder),
       archived: Value(archived),
       updatedAt: Value(updatedAt),
+      rating: Value(rating),
     );
   }
 
@@ -2211,6 +2241,9 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       archived: serializer.fromJson<bool>(json['archived']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      rating: $FoodItemsTable.$converterrating.fromJson(
+        serializer.fromJson<String>(json['rating']),
+      ),
     );
   }
   @override
@@ -2225,6 +2258,9 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'archived': serializer.toJson<bool>(archived),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'rating': serializer.toJson<String>(
+        $FoodItemsTable.$converterrating.toJson(rating),
+      ),
     };
   }
 
@@ -2237,6 +2273,7 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
     int? sortOrder,
     bool? archived,
     DateTime? updatedAt,
+    FoodRating? rating,
   }) => FoodItem(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2246,6 +2283,7 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
     sortOrder: sortOrder ?? this.sortOrder,
     archived: archived ?? this.archived,
     updatedAt: updatedAt ?? this.updatedAt,
+    rating: rating ?? this.rating,
   );
   FoodItem copyWithCompanion(FoodItemsCompanion data) {
     return FoodItem(
@@ -2257,6 +2295,7 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       archived: data.archived.present ? data.archived.value : this.archived,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      rating: data.rating.present ? data.rating.value : this.rating,
     );
   }
 
@@ -2270,7 +2309,8 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
           ..write('kcal: $kcal, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('archived: $archived, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rating: $rating')
           ..write(')'))
         .toString();
   }
@@ -2285,6 +2325,7 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
     sortOrder,
     archived,
     updatedAt,
+    rating,
   );
   @override
   bool operator ==(Object other) =>
@@ -2297,7 +2338,8 @@ class FoodItem extends DataClass implements Insertable<FoodItem> {
           other.kcal == this.kcal &&
           other.sortOrder == this.sortOrder &&
           other.archived == this.archived &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.rating == this.rating);
 }
 
 class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
@@ -2309,6 +2351,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
   final Value<int> sortOrder;
   final Value<bool> archived;
   final Value<DateTime> updatedAt;
+  final Value<FoodRating> rating;
   final Value<int> rowid;
   const FoodItemsCompanion({
     this.id = const Value.absent(),
@@ -2319,6 +2362,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
     this.sortOrder = const Value.absent(),
     this.archived = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.rating = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FoodItemsCompanion.insert({
@@ -2330,6 +2374,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
     required int sortOrder,
     this.archived = const Value.absent(),
     required DateTime updatedAt,
+    this.rating = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2347,6 +2392,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
     Expression<int>? sortOrder,
     Expression<bool>? archived,
     Expression<DateTime>? updatedAt,
+    Expression<String>? rating,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2358,6 +2404,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (archived != null) 'archived': archived,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (rating != null) 'rating': rating,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2371,6 +2418,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
     Value<int>? sortOrder,
     Value<bool>? archived,
     Value<DateTime>? updatedAt,
+    Value<FoodRating>? rating,
     Value<int>? rowid,
   }) {
     return FoodItemsCompanion(
@@ -2382,6 +2430,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
       sortOrder: sortOrder ?? this.sortOrder,
       archived: archived ?? this.archived,
       updatedAt: updatedAt ?? this.updatedAt,
+      rating: rating ?? this.rating,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2413,6 +2462,11 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (rating.present) {
+      map['rating'] = Variable<String>(
+        $FoodItemsTable.$converterrating.toSql(rating.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2430,6 +2484,7 @@ class FoodItemsCompanion extends UpdateCompanion<FoodItem> {
           ..write('sortOrder: $sortOrder, ')
           ..write('archived: $archived, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('rating: $rating, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5331,6 +5386,7 @@ typedef $$FoodItemsTableCreateCompanionBuilder = FoodItemsCompanion Function({
   required int sortOrder,
   Value<bool> archived,
   required DateTime updatedAt,
+  Value<FoodRating> rating,
   Value<int> rowid,
 });
 typedef $$FoodItemsTableUpdateCompanionBuilder = FoodItemsCompanion Function({
@@ -5342,6 +5398,7 @@ typedef $$FoodItemsTableUpdateCompanionBuilder = FoodItemsCompanion Function({
   Value<int> sortOrder,
   Value<bool> archived,
   Value<DateTime> updatedAt,
+  Value<FoodRating> rating,
   Value<int> rowid,
 });
 
@@ -5393,6 +5450,12 @@ class $$FoodItemsTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<FoodRating, FoodRating, String> get rating =>
+      $composableBuilder(
+        column: $table.rating,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 }
 
 class $$FoodItemsTableOrderingComposer
@@ -5443,6 +5506,11 @@ class $$FoodItemsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FoodItemsTableAnnotationComposer
@@ -5477,6 +5545,9 @@ class $$FoodItemsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FoodRating, String> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
 }
 
 class $$FoodItemsTableTableManager
@@ -5515,6 +5586,7 @@ class $$FoodItemsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<FoodRating> rating = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoodItemsCompanion(
                 id: id,
@@ -5525,6 +5597,7 @@ class $$FoodItemsTableTableManager
                 sortOrder: sortOrder,
                 archived: archived,
                 updatedAt: updatedAt,
+                rating: rating,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5537,6 +5610,7 @@ class $$FoodItemsTableTableManager
                 required int sortOrder,
                 Value<bool> archived = const Value.absent(),
                 required DateTime updatedAt,
+                Value<FoodRating> rating = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoodItemsCompanion.insert(
                 id: id,
@@ -5547,6 +5621,7 @@ class $$FoodItemsTableTableManager
                 sortOrder: sortOrder,
                 archived: archived,
                 updatedAt: updatedAt,
+                rating: rating,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

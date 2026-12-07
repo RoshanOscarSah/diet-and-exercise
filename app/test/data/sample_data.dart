@@ -22,7 +22,7 @@ Future<void> seedSample(AppDatabase db, {DateTime? at}) async {
       activeEnergyFactor: 0.7,
     ),
   );
-  await foods.seedIfEmpty();
+  await foods.seedMissing();
   final scoop = (await foods.active()).first;
   for (final day in [Day(2026, 12, 2), Day(2026, 12, 4)]) {
     await logs.updateDay(

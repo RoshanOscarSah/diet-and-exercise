@@ -1,5 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
+import '../../data/database.dart';
+
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
@@ -336,5 +339,25 @@ class FinisherTag extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text('Finisher', style: lora(14, italic: true, color: Palette.rust)),
+  );
+}
+
+/// The green or red dot of a food chip's label: green fits the plan, red is
+/// food it steers away from.
+class RatingDot extends StatelessWidget {
+  const RatingDot(this.rating, {super.key, this.size = 10});
+
+  final FoodRating rating;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: rating == FoodRating.green ? Palette.green : Palette.red,
+      shape: BoxShape.circle,
+      border: Border.all(color: Palette.paper, width: 1),
+    ),
   );
 }

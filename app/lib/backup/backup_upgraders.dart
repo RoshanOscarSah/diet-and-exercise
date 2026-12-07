@@ -21,6 +21,9 @@ final Map<int, BackupUpgrader> backupUpgraders = {
   // already a valid v2 one.
   2: (body) => body,
   3: _moveFoodNotes,
+  // v4 adds an optional `rating` to food chips; without one a chip is green,
+  // which every chip before v4 was.
+  4: (body) => body,
 };
 
 /// v3 drops the day's free-text food box: each day's text becomes a food
