@@ -159,80 +159,106 @@ class _PhotosPageState extends State<PhotosPage> {
     compare ? cubit.show(compare: picked) : cubit.show(current: picked);
   }
 
-  /// Front, side, back in turn: camera or library for each, or skip.
+  /// Front, side, back in turn: camera or library for each, or skip. When a
+  /// try fails, as when camera access is refused, the same pose is offered
+  /// again with the reason, so the other source can be used and the set goes
+  /// on.
   Future<void> _takeSet(BuildContext context) async {
     final cubit = context.read<PhotosCubit>();
     final picker = ImagePicker();
     for (final pose in Pose.values) {
-      if (!context.mounted) return;
-      final source = await showModalBottomSheet<ImageSource?>(
-        context: context,
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  '${pose.label} photo',
-                  style: lora(22, weight: FontWeight.w600),
-                ),
-              ),
-              ListTile(
-                minTileHeight: tapSize,
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: Text('Take photo', style: lora(18)),
-                onTap: () => Navigator.pop(context, ImageSource.camera),
-              ),
-              ListTile(
-                minTileHeight: tapSize,
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text('Choose from library', style: lora(18)),
-                onTap: () => Navigator.pop(context, ImageSource.gallery),
-              ),
-              ListTile(
-                minTileHeight: tapSize,
-                leading: const Icon(Icons.skip_next_outlined),
-                title: Text('Skip this one', style: lora(18)),
-                onTap: () => Navigator.pop(context),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      );
-      if (source == null) continue;
-      try {
-        final shot = await picker.pickImage(
-          source: source,
-          maxWidth: 1600,
-          imageQuality: 85,
-          preferredCameraDevice: CameraDevice.rear,
-        );
-        if (shot == null) continue;
-        await cubit.add(pose, File(shot.path));
-        if (mounted) setState(() => _pose = pose);
-      } on PlatformException catch (e) {
+      String? failed;
+      while (true) {
         if (!context.mounted) return;
-        showNotice(context, switch (e.code) {
-          'camera_access_denied' =>
-            'Camera access is off. Turn it on in Settings › Apps › '
-                'Diet & Exercise, or choose from the library.',
-          'photo_access_denied' =>
-            'Photo access is off. Turn it on in Settings › Apps › '
-                'Diet & Exercise, or take a photo.',
-          _ => 'Couldn\'t get the photo: ${e.message ?? e.code}',
-        });
-        return;
-      } catch (e) {
-        if (context.mounted) {
-          showNotice(context, 'Couldn\'t get the photo: $e');
+        final source = await askPhotoSource(context, pose, note: failed);
+        if (source == null) break;
+        try {
+          final shot = await picker.pickImage(
+            source: source,
+            maxWidth: 1600,
+            imageQuality: 85,
+            preferredCameraDevice: CameraDevice.rear,
+          );
+          if (shot != null) {
+            await cubit.add(pose, File(shot.path));
+            if (mounted) setState(() => _pose = pose);
+          }
+          break;
+        } on PlatformException catch (e) {
+          failed = photoErrorNote(e.code, e.message);
+        } catch (e) {
+          failed = 'Couldn\'t get the photo: $e';
         }
       }
     }
   }
 }
+
+/// Why a try at a photo failed, shown on the pose's sheet when it is offered
+/// again.
+@visibleForTesting
+String photoErrorNote(String code, [String? message]) => switch (code) {
+  'camera_access_denied' =>
+    'Camera access is off. Turn it on in Settings › Apps › '
+        'Diet & Exercise, or choose from the library.',
+  'photo_access_denied' =>
+    'Photo access is off. Turn it on in Settings › Apps › '
+        'Diet & Exercise, or take a photo.',
+  _ => 'Couldn\'t get the photo: ${message ?? code}',
+};
+
+/// The camera / library / skip sheet for one pose. [note] says why the last
+/// try failed. Returns null for "Skip this one" or a dismissed sheet.
+@visibleForTesting
+Future<ImageSource?> askPhotoSource(
+  BuildContext context,
+  Pose pose, {
+  String? note,
+}) => showModalBottomSheet<ImageSource?>(
+  context: context,
+  builder: (context) => SafeArea(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(
+            '${pose.label} photo',
+            style: lora(22, weight: FontWeight.w600),
+          ),
+        ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              note,
+              style: lora(15, italic: true, color: Palette.rust),
+            ),
+          ),
+        ListTile(
+          minTileHeight: tapSize,
+          leading: const Icon(Icons.photo_camera_outlined),
+          title: Text('Take photo', style: lora(18)),
+          onTap: () => Navigator.pop(context, ImageSource.camera),
+        ),
+        ListTile(
+          minTileHeight: tapSize,
+          leading: const Icon(Icons.photo_library_outlined),
+          title: Text('Choose from library', style: lora(18)),
+          onTap: () => Navigator.pop(context, ImageSource.gallery),
+        ),
+        ListTile(
+          minTileHeight: tapSize,
+          leading: const Icon(Icons.skip_next_outlined),
+          title: Text('Skip this one', style: lora(18)),
+          onTap: () => Navigator.pop(context),
+        ),
+        const SizedBox(height: 8),
+      ],
+    ),
+  ),
+);
 
 /// One side of the comparison: date button, photo with date and weight.
 class _Column extends StatelessWidget {
@@ -318,7 +344,6 @@ class _Column extends StatelessWidget {
                                   14,
                                   weight: FontWeight.w600,
                                   color: Palette.paper,
-                                  features: tabular,
                                 ),
                               ),
                             ),
