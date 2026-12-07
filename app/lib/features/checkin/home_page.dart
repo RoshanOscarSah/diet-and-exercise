@@ -35,6 +35,62 @@ Day? dayAfterResume({
   return shown == leftOn ? today : shown;
 }
 
+/// What the check-in does when the app comes back to the front.
+sealed class ResumeStep {
+  const ResumeStep();
+}
+
+/// Back on the same day: read Apple Health again in place, so the scroll
+/// position and anything half-typed stay put.
+class RefreshInPlace extends ResumeStep {
+  const RefreshInPlace();
+}
+
+/// Back on a new day: reload the check-in, on [day].
+class ReloadOn extends ResumeStep {
+  const ReloadOn(this.day);
+
+  final Day day;
+
+  @override
+  bool operator ==(Object other) => other is ReloadOn && other.day == day;
+
+  @override
+  int get hashCode => day.hashCode;
+
+  @override
+  String toString() => 'ReloadOn($day)';
+}
+
+/// Follows the app to the background and back. Control Center, the
+/// notification shade, the photo picker and system prompts only make the app
+/// inactive, so they lead to nothing.
+class ResumeWatcher {
+  /// The day it was when the app went to the background; null while it is
+  /// in front.
+  Day? _leftOn;
+
+  /// Called on every lifecycle change, with the day it is now and the day on
+  /// screen. Null means leave the page as it is.
+  ResumeStep? onChange(
+    AppLifecycleState state, {
+    required Day today,
+    required Day shown,
+  }) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _leftOn ??= today;
+      return null;
+    }
+    if (state != AppLifecycleState.resumed) return null;
+    final left = _leftOn;
+    _leftOn = null;
+    if (left == null) return null;
+    final next = dayAfterResume(shown: shown, leftOn: left, today: today);
+    return next == null ? const RefreshInPlace() : ReloadOn(next);
+  }
+}
+
 /// The check-in: one day at a time, today first.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -50,10 +106,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Bumped when the app comes back on a new day, so the check-in reloads.
   int _resumes = 0;
 
-  /// The day it was when the app last went to the background; null while it
-  /// is in front. Control Center, the notification shade, the photo picker
-  /// and system prompts only make the app inactive, so they leave it alone.
-  Day? _leftOn;
+  final _resume = ResumeWatcher();
 
   /// The check-in on screen, to read Apple Health again without rebuilding
   /// the page.
@@ -77,28 +130,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused) {
-      _leftOn ??= _today;
-      return;
+    if (!mounted) return;
+    switch (_resume.onChange(state, today: _today, shown: _day)) {
+      case null:
+        break;
+      case RefreshInPlace():
+        unawaited(_cubit?.refreshHealth());
+      case ReloadOn(:final day):
+        setState(() {
+          _resumes++;
+          _day = day;
+        });
     }
-    if (state != AppLifecycleState.resumed || !mounted) return;
-    final left = _leftOn;
-    _leftOn = null;
-    // Only covered for a moment: the page stays exactly as it was.
-    if (left == null) return;
-    final next = dayAfterResume(shown: _day, leftOn: left, today: _today);
-    if (next == null) {
-      // Same day: read Apple Health again in place, so the scroll position
-      // and anything half-typed stay put.
-      unawaited(_cubit?.refreshHealth());
-      return;
-    }
-    // Back on a new day: reload, for the day [dayAfterResume] picked.
-    setState(() {
-      _resumes++;
-      _day = next;
-    });
   }
 
   Future<void> _askPrompts() async {
@@ -495,7 +538,6 @@ class _Total extends StatelessWidget {
                   40,
                   weight: FontWeight.w600,
                   color: over ? Palette.rust : Palette.ink,
-                  features: tabular,
                 ),
               ),
               if (incomplete)
@@ -505,7 +547,7 @@ class _Total extends StatelessWidget {
                 ),
               TextSpan(
                 text: ' $target',
-                style: lora(17, color: Palette.muted, features: tabular),
+                style: lora(17, color: Palette.muted),
               ),
               if (reached)
                 TextSpan(
