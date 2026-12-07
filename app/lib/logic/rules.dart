@@ -15,8 +15,15 @@ enum RuleStatus {
   /// Nothing logged that the rule needs.
   noData,
 
+  /// Food was logged, but some of it has no protein or calories, so the
+  /// day can't be judged either way.
+  incomplete,
+
   /// Today, and not done yet.
   pending,
+
+  /// The scheduled session wasn't done, but something else was instead.
+  replaced,
 }
 
 enum RuleId { protein, calories, deficit, session, sleep, diet }
@@ -50,6 +57,15 @@ List<RuleResult> checkRules({
   _diet(snapshot),
 ];
 
+/// "dal bhat has no numbers", "dal bhat and 2 rotis have no numbers"
+String withoutNumbersText(DaySnapshot s) {
+  final names = [for (final f in s.foodWithoutNumbers) f.name];
+  final list = names.length == 1
+      ? names.single
+      : '${names.take(names.length - 1).join(', ')} and ${names.last}';
+  return '$list ${names.length == 1 ? 'has' : 'have'} no numbers';
+}
+
 RuleResult _protein(DaySnapshot s, Targets t) {
   final label = 'Protein ≥ ${trimmedDecimal(t.proteinMinG)} g';
   if (!s.hasFood) {
@@ -60,13 +76,23 @@ RuleResult _protein(DaySnapshot s, Targets t) {
       'no food logged',
     );
   }
+  // Food without numbers can only add protein, so a target already reached
+  // stays reached.
   final protein = s.proteinG;
   if (protein >= t.proteinMinG) {
     return RuleResult(
       RuleId.protein,
       label,
       RuleStatus.pass,
-      '${protein.round()} g',
+      s.foodComplete ? '${protein.round()} g' : 'at least ${protein.round()} g',
+    );
+  }
+  if (!s.foodComplete) {
+    return RuleResult(
+      RuleId.protein,
+      label,
+      RuleStatus.incomplete,
+      'incomplete: ${withoutNumbersText(s)}',
     );
   }
   final gap = (t.proteinMinG - protein).ceil();
@@ -83,27 +109,39 @@ RuleResult _calories(DaySnapshot s, Targets t) {
       'no food logged',
     );
   }
+  // Food without numbers can only add calories, so a day already over stays
+  // over; one under can't be judged until every item has its numbers.
   final kcal = s.kcal;
-  if (kcal <= t.caloriesMax) {
+  if (kcal > t.caloriesMax) {
     return RuleResult(
       RuleId.calories,
       label,
-      RuleStatus.pass,
-      '${thousands(kcal)} kcal',
+      RuleStatus.fail,
+      '${s.foodComplete ? '' : 'at least '}'
+      '${thousands(kcal - t.caloriesMax)} kcal over',
+    );
+  }
+  if (!s.foodComplete) {
+    return RuleResult(
+      RuleId.calories,
+      label,
+      RuleStatus.incomplete,
+      'incomplete: ${withoutNumbersText(s)}',
     );
   }
   return RuleResult(
     RuleId.calories,
     label,
-    RuleStatus.fail,
-    '${thousands(kcal - t.caloriesMax)} kcal over',
+    RuleStatus.pass,
+    '${thousands(kcal)} kcal',
   );
 }
 
 RuleResult _deficit(DaySnapshot s, Profile p, Targets t) {
   final label = 'Deficit ≥ ${thousands(t.deficitMinKcal)} kcal';
-  final deficit = deficitFor(s, p, t);
-  if (deficit == null) {
+  // Counting only the food with numbers: the real deficit is this or less.
+  final known = deficitBeforeUnknownFood(s, p, t);
+  if (known == null) {
     final missing = [
       if (!s.hasFood) 'food',
       if (s.log?.move == null) 'Move kcal',
@@ -116,8 +154,16 @@ RuleResult _deficit(DaySnapshot s, Profile p, Targets t) {
       'needs ${missing.join(' and ')}',
     );
   }
-  final shown = roundToTen(deficit);
-  if (deficit >= t.deficitMinKcal) {
+  final shown = roundToTen(known);
+  if (!s.foodComplete && known >= t.deficitMinKcal) {
+    return RuleResult(
+      RuleId.deficit,
+      label,
+      RuleStatus.incomplete,
+      'incomplete: ${withoutNumbersText(s)}',
+    );
+  }
+  if (known >= t.deficitMinKcal) {
     return RuleResult(
       RuleId.deficit,
       label,
@@ -125,11 +171,14 @@ RuleResult _deficit(DaySnapshot s, Profile p, Targets t) {
       '~${thousands(shown)} kcal',
     );
   }
+  final short = thousands(roundToTen(t.deficitMinKcal - known));
   return RuleResult(
     RuleId.deficit,
     label,
     RuleStatus.fail,
-    '~${thousands(shown)} kcal, ${thousands(roundToTen(t.deficitMinKcal - deficit))} short',
+    s.foodComplete
+        ? '~${thousands(shown)} kcal, $short short'
+        : 'under ~${thousands(shown)} kcal, at least $short short',
   );
 }
 
@@ -140,6 +189,17 @@ RuleResult _session(DaySnapshot s, SessionDef scheduled, Day today) {
         ? '${scheduled.title}, ${s.roundsDone} rounds'
         : scheduled.title;
     return RuleResult(RuleId.session, label, RuleStatus.pass, detail);
+  }
+  if (s.replaced) {
+    final note = s.missedOn?.note?.trim();
+    return RuleResult(
+      RuleId.session,
+      label,
+      RuleStatus.replaced,
+      note == null || note.isEmpty
+          ? 'did something else'
+          : 'did something else: $note',
+    );
   }
   final logged = s.session;
   final String detail;

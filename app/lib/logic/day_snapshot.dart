@@ -15,6 +15,7 @@ class DaySnapshot {
     this.exercises = const [],
     this.food = const [],
     this.missedAnswered = const [],
+    this.missedOn,
     this.latestWeightKg,
   });
 
@@ -29,6 +30,10 @@ class DaySnapshot {
   /// Missed-session answers given on this day (about earlier days).
   final List<MissedSession> missedAnswered;
 
+  /// The answer about this day's own scheduled session, if it was missed:
+  /// skipped, forgotten, or replaced by something else.
+  final MissedSession? missedOn;
+
   /// The most recent weight on or before [day], for the resting-energy
   /// estimate. May come from an earlier day.
   final double? latestWeightKg;
@@ -40,9 +45,31 @@ class DaySnapshot {
     return null;
   }
 
+  /// Anything eaten was logged, with or without numbers.
   bool get hasFood => food.isNotEmpty;
-  double get proteinG => food.fold(0, (sum, f) => sum + f.proteinG);
-  int get kcal => food.fold(0, (sum, f) => sum + f.kcal);
+
+  /// Food logged without protein or calories. While there is any, the day's
+  /// totals are incomplete: they are never reported as if it were nothing.
+  List<FoodEntry> get foodWithoutNumbers => [
+    for (final f in food)
+      if (f.proteinG == null || f.kcal == null) f,
+  ];
+
+  /// Food was logged, and every item has its numbers.
+  bool get foodComplete => hasFood && foodWithoutNumbers.isEmpty;
+
+  /// Protein and calories of the food whose numbers are known. Only the day's
+  /// total when [foodComplete]; otherwise the real total is higher.
+  double get proteinG => food.fold(0, (sum, f) => sum + (f.proteinG ?? 0));
+  int get kcal => food.fold(0, (sum, f) => sum + (f.kcal ?? 0));
+
+  /// The scheduled session wasn't logged, but something else was done
+  /// instead.
+  bool get replaced =>
+      !hasSessionEntry && missedOn?.kind == MissedKind.replaced;
+
+  /// A session was logged, or something else was done in place of one.
+  bool get trained => hasSessionEntry || replaced;
 
   /// True when the session row holds anything: rounds, reps, effort or done.
   bool get hasSessionEntry {
@@ -86,8 +113,20 @@ bool completesScheduled(DaySnapshot snapshot, SessionDef? scheduled) {
   return scheduled.isCircuit ? snapshot.roundsDone >= scheduled.rounds : s.done;
 }
 
-/// The day's estimated deficit, or null when Move, food or a weight is missing.
+/// The day's estimated deficit, or null when Move, a weight or any of the
+/// food's numbers are missing.
 double? deficitFor(DaySnapshot snapshot, Profile profile, Targets targets) {
+  if (!snapshot.foodComplete) return null;
+  return deficitBeforeUnknownFood(snapshot, profile, targets);
+}
+
+/// The deficit counting only the food whose numbers are known: the real one
+/// is this or lower. Null when Move, a weight or all food is missing.
+double? deficitBeforeUnknownFood(
+  DaySnapshot snapshot,
+  Profile profile,
+  Targets targets,
+) {
   final move = snapshot.log?.move;
   final weight = snapshot.latestWeightKg;
   if (move == null || weight == null || !snapshot.hasFood) return null;

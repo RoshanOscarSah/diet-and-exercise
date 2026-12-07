@@ -6,6 +6,7 @@ import '../../app/app_cubit.dart';
 import '../../app/services.dart';
 import '../../core/day.dart';
 import '../../core/format.dart';
+import '../../logic/rules.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/parts.dart';
 import '../backup/backup_page.dart';
@@ -68,11 +69,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state is! AppReady) return;
     for (final missed in state.missedDays) {
       if (!mounted) return;
-      final answer = await askMissedSession(context, missed, _services.plan);
+      final answer = await askMissedSession(
+        context,
+        missed,
+        plan: _services.plan,
+      );
       await app.answerMissed(
         missed,
         kind: answer?.kind,
         reason: answer?.reason,
+        note: answer?.note,
       );
     }
     if (state.exportReminderDue && mounted) {
@@ -359,6 +365,9 @@ class _Totals extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = view.snapshot;
     final t = view.targets;
+    // With food that has no numbers, the real totals are higher than these:
+    // they show with "+ ?" and a line naming what is missing.
+    final incomplete = s.hasFood && !s.foodComplete;
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -368,27 +377,42 @@ class _Totals extends StatelessWidget {
           bottom: BorderSide(color: Palette.ink, width: 1.5),
         ),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: _Total(
-              label: 'Protein',
-              value: '${s.proteinG.round()}',
-              target: '/ ${trimmedDecimal(t.proteinMinG)} g',
-              reached: s.proteinG >= t.proteinMinG,
-              over: false,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: _Total(
+                  label: 'Protein',
+                  value: '${s.proteinG.round()}',
+                  target: '/ ${trimmedDecimal(t.proteinMinG)} g',
+                  reached: s.proteinG >= t.proteinMinG,
+                  over: false,
+                  incomplete: incomplete,
+                ),
+              ),
+              Container(width: 1, height: 56, color: Palette.rule),
+              Expanded(
+                child: _Total(
+                  label: 'Calories',
+                  value: thousands(s.kcal),
+                  target: '/ ${thousands(t.caloriesTarget)}',
+                  reached: false,
+                  over: s.kcal > t.caloriesMax,
+                  incomplete: incomplete,
+                ),
+              ),
+            ],
           ),
-          Container(width: 1, height: 56, color: Palette.rule),
-          Expanded(
-            child: _Total(
-              label: 'Calories',
-              value: thousands(s.kcal),
-              target: '/ ${thousands(t.caloriesTarget)}',
-              reached: false,
-              over: s.kcal > t.caloriesMax,
+          if (incomplete)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Incomplete: ${withoutNumbersText(s)}',
+                textAlign: TextAlign.center,
+                style: lora(15, italic: true, color: Palette.rust),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -402,6 +426,7 @@ class _Total extends StatelessWidget {
     required this.target,
     required this.reached,
     required this.over,
+    this.incomplete = false,
   });
 
   final String label;
@@ -410,9 +435,12 @@ class _Total extends StatelessWidget {
   final bool reached;
   final bool over;
 
+  /// Some food has no numbers, so the real total is higher than [value].
+  final bool incomplete;
+
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '$label $value $target',
+    label: '$label $value${incomplete ? ' plus unknown' : ''} $target',
     excludeSemantics: true,
     child: Column(
       children: [
@@ -429,6 +457,11 @@ class _Total extends StatelessWidget {
                   features: tabular,
                 ),
               ),
+              if (incomplete)
+                TextSpan(
+                  text: '+?',
+                  style: lora(24, weight: FontWeight.w600, color: Palette.rust),
+                ),
               TextSpan(
                 text: ' $target',
                 style: lora(17, color: Palette.muted, features: tabular),

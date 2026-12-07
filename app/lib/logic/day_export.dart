@@ -8,6 +8,7 @@ import 'day_snapshot.dart';
 import 'energy.dart';
 import 'food_line.dart';
 import 'profile.dart';
+import 'rules.dart';
 
 /// The plain-text check-in a coach parses. The format is fixed; see the
 /// README. Any line with no data is left out, never printed empty.
@@ -25,7 +26,15 @@ import 'profile.dart';
 /// Steps 9,120 · Exercise 74 min · Move 640 kcal
 /// Food: scoop+banana; green tea+chana
 /// Missed: Tue run — skipped, travel
+/// Replaced: Sun run — 5-hour hike
 /// Notes: knee felt fine
+/// ```
+///
+/// When any food has no protein or calories, the Protein line says so
+/// instead of giving totals, and there is no Deficit line:
+///
+/// ```text
+/// Protein and calories incomplete: dal bhat has no numbers
 /// ```
 class DayExport {
   const DayExport({
@@ -38,6 +47,7 @@ class DayExport {
     this.session,
     this.proteinG,
     this.kcal,
+    this.foodIncomplete,
     required this.proteinTarget,
     required this.kcalTarget,
     this.deficitKcal,
@@ -49,6 +59,7 @@ class DayExport {
     this.moveKcal,
     this.foodSegments = const [],
     this.missed = const [],
+    this.replaced = const [],
     this.note,
   });
 
@@ -59,8 +70,13 @@ class DayExport {
   final int? bedMinute;
   final int? wakeMinute;
   final SessionExport? session;
+
+  /// Only when every food has its numbers; otherwise see [foodIncomplete].
   final double? proteinG;
   final int? kcal;
+
+  /// "dal bhat has no numbers", when some food has no protein or calories.
+  final String? foodIncomplete;
   final double proteinTarget;
   final int kcalTarget;
   final double? deficitKcal;
@@ -79,6 +95,9 @@ class DayExport {
 
   /// "Tue run — skipped, travel"
   final List<String> missed;
+
+  /// "Sun run — 5-hour hike"
+  final List<String> replaced;
   final String? note;
 
   String format() {
@@ -110,6 +129,8 @@ class DayExport {
         'Protein ${proteinG!.round()} g · Calories ${thousands(kcal!)} '
         '(target ${trimmedDecimal(proteinTarget)} / ${thousands(kcalTarget)})',
       );
+    } else if (foodIncomplete != null) {
+      lines.add('Protein and calories incomplete: $foodIncomplete');
     }
 
     if (deficitKcal != null) {
@@ -137,6 +158,9 @@ class DayExport {
 
     for (final m in missed) {
       lines.add('Missed: $m');
+    }
+    for (final r in replaced) {
+      lines.add('Replaced: $r');
     }
 
     final n = note?.trim();
@@ -215,17 +239,36 @@ String missedReasonWord(MissedReason reason) => switch (reason) {
 
 /// "Tue run — skipped, travel"
 String missedText(MissedSession m, Plan plan) {
+  final kind = m.kind;
+  final String answer;
+  if (kind == null) {
+    answer = 'not answered';
+  } else if (kind == MissedKind.replaced) {
+    answer = 'did something else';
+  } else {
+    answer = [
+      kind.name,
+      if (m.reason != null) missedReasonWord(m.reason!),
+    ].join(', ');
+  }
+  return '${_sessionOn(m, plan)} — $answer';
+}
+
+/// "Sun run — 5-hour hike", for a session replaced by something else.
+String replacedText(MissedSession m, Plan plan) {
+  final note = m.note?.trim();
+  return '${_sessionOn(m, plan)} — '
+      '${note == null || note.isEmpty ? 'something else' : _oneLine(note)}';
+}
+
+/// "Tue run"
+String _sessionOn(MissedSession m, Plan plan) {
   final day = Day.parse(m.date);
   final label = plan.sessions[m.sessionId]?.shortLabel ?? m.sessionId;
-  final kind = m.kind;
-  final answer = kind == null
-      ? 'not answered'
-      : [
-          kind.name,
-          if (m.reason != null) missedReasonWord(m.reason!),
-        ].join(', ');
-  return '${weekdayShort[day.weekday - 1]} $label — $answer';
+  return '${weekdayShort[day.weekday - 1]} $label';
 }
+
+bool isReplaced(MissedSession m) => m.kind == MissedKind.replaced;
 
 /// Builds the export for [snapshot] from the database records.
 DayExport buildDayExport({
@@ -276,8 +319,11 @@ DayExport buildDayExport({
     bedMinute: log?.sleep?.$1,
     wakeMinute: log?.sleep?.$2,
     session: session,
-    proteinG: snapshot.hasFood ? snapshot.proteinG : null,
-    kcal: snapshot.hasFood ? snapshot.kcal : null,
+    proteinG: snapshot.foodComplete ? snapshot.proteinG : null,
+    kcal: snapshot.foodComplete ? snapshot.kcal : null,
+    foodIncomplete: snapshot.hasFood && !snapshot.foodComplete
+        ? withoutNumbersText(snapshot)
+        : null,
     proteinTarget: targets.proteinMinG,
     kcalTarget: targets.caloriesTarget,
     deficitKcal: deficitFor(snapshot, profile, targets),
@@ -287,8 +333,15 @@ DayExport buildDayExport({
     steps: log?.healthSteps,
     exerciseMinutes: log?.healthExerciseMinutes,
     moveKcal: log?.move,
-    foodSegments: foodSegments(snapshot.food, log?.foodNote),
-    missed: [for (final m in snapshot.missedAnswered) missedText(m, plan)],
+    foodSegments: foodSegments(snapshot.food),
+    missed: [
+      for (final m in snapshot.missedAnswered)
+        if (!isReplaced(m)) missedText(m, plan),
+    ],
+    replaced: [
+      for (final m in snapshot.missedAnswered)
+        if (isReplaced(m)) replacedText(m, plan),
+    ],
     note: log?.note,
   );
 }

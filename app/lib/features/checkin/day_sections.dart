@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/format.dart';
 import '../../data/database.dart';
 import '../../logic/body.dart';
+import '../../logic/food_line.dart';
 import '../../logic/rules.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/number_pad.dart';
@@ -359,16 +360,12 @@ class FoodSection extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (final e in view.snapshot.food)
-                  InputChip(
-                    label: Text(
-                      '${e.name} · ${trimmedDecimal(e.proteinG)} g',
-                      style: lora(15),
-                    ),
-                    backgroundColor: Palette.paperDeep,
-                    side: BorderSide.none,
-                    deleteIcon: const Icon(Icons.close, size: 18),
-                    deleteButtonTooltipMessage: 'Remove ${e.name}',
-                    onDeleted: () {
+                  _EatenChip(
+                    entry: e,
+                    onEdit: e.foodItemId != null
+                        ? null
+                        : () => _editNumbers(context, e),
+                    onRemove: () {
                       HapticFeedback.selectionClick();
                       cubit.removeFood(e.id);
                     },
@@ -376,17 +373,192 @@ class FoodSection extends StatelessWidget {
               ],
             ),
           ],
+          if (view.snapshot.foodWithoutNumbers.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Tap food marked "no numbers" to add its protein and calories. '
+              'Until then the day\'s totals are incomplete.',
+              style: lora(15, italic: true, color: Palette.rust),
+            ),
+          ],
           const SizedBox(height: 16),
-          _AutosaveField(
-            key: ValueKey('food-${view.day.key}'),
-            initial: view.log?.foodNote ?? '',
-            hint: 'Anything else you ate. Dictation works.',
-            onSave: cubit.setFoodNote,
+          _TypedFood(
+            key: ValueKey('typed-food-${view.day.key}'),
+            onAdd: (name) => _addTyped(context, name),
           ),
         ],
       ),
     );
   }
+
+  Future<void> _addTyped(BuildContext context, String name) async {
+    final cubit = context.read<CheckInCubit>();
+    final numbers = await askFoodNumbers(context, name);
+    await cubit.addTypedFood(
+      name,
+      proteinG: numbers.proteinG,
+      kcal: numbers.kcal,
+    );
+  }
+
+  Future<void> _editNumbers(BuildContext context, FoodEntry e) async {
+    final cubit = context.read<CheckInCubit>();
+    final numbers = await askFoodNumbers(
+      context,
+      e.name,
+      proteinG: e.proteinG,
+      kcal: e.kcal,
+    );
+    await cubit.setFoodNumbers(e.id, numbers.proteinG, numbers.kcal);
+  }
+}
+
+/// Asks for the protein, then the calories, of typed food. An empty pad
+/// means "don't know": that number stays unknown and the day incomplete.
+/// Dismissing a pad keeps what was there before.
+Future<({double? proteinG, int? kcal})> askFoodNumbers(
+  BuildContext context,
+  String name, {
+  double? proteinG,
+  int? kcal,
+}) async {
+  const hint = 'Your best guess is fine. Leave it empty if you don\'t know.';
+  final protein = await showNumberPad(
+    context,
+    title: 'Protein in $name',
+    initial: proteinG,
+    unit: 'g',
+    maxLength: 4,
+    hint: hint,
+  );
+  final p = switch (protein) {
+    PadValue(:final value) => value.toDouble(),
+    PadCleared() => null,
+    null => proteinG,
+  };
+  if (!context.mounted) return (proteinG: p, kcal: kcal);
+  final calories = await showNumberPad(
+    context,
+    title: 'Calories in $name',
+    initial: kcal,
+    unit: 'kcal',
+    maxLength: 5,
+    hint: hint,
+  );
+  final k = switch (calories) {
+    PadValue(:final value) => value.round(),
+    PadCleared() => null,
+    null => kcal,
+  };
+  return (proteinG: p, kcal: k);
+}
+
+/// One food in the Eaten list. Typed food shows its numbers, or "no numbers"
+/// in rust, and a tap edits them.
+class _EatenChip extends StatelessWidget {
+  const _EatenChip({
+    required this.entry,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final FoodEntry entry;
+  final VoidCallback? onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = entry.proteinG;
+    final k = entry.kcal;
+    final known = p != null && k != null;
+    final typed = entry.foodItemId == null;
+    final numbers = !known
+        ? 'no numbers'
+        : typed
+        ? '${trimmedDecimal(p)} g · ${thousands(k)} kcal'
+        : '${trimmedDecimal(p)} g';
+    return InputChip(
+      label: Text(
+        '${entry.name} · $numbers',
+        style: lora(15, color: known ? Palette.ink : Palette.rust),
+      ),
+      tooltip: onEdit == null ? null : 'Protein and calories in ${entry.name}',
+      onPressed: onEdit,
+      backgroundColor: Palette.paperDeep,
+      side: known
+          ? BorderSide.none
+          : const BorderSide(color: Palette.rust, width: 1.2),
+      deleteIcon: const Icon(Icons.close, size: 18),
+      deleteButtonTooltipMessage: 'Remove ${entry.name}',
+      onDeleted: onRemove,
+    );
+  }
+}
+
+/// Food that isn't a chip: typed or dictated, then added with its numbers.
+class _TypedFood extends StatefulWidget {
+  const _TypedFood({super.key, required this.onAdd});
+
+  final Future<void> Function(String name) onAdd;
+
+  @override
+  State<_TypedFood> createState() => _TypedFoodState();
+}
+
+class _TypedFoodState extends State<_TypedFood> {
+  final _controller = TextEditingController();
+  bool _busy = false;
+
+  Future<void> _add() async {
+    final name = typedFoodName(_controller.text);
+    if (name.isEmpty || _busy) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    try {
+      await widget.onAdd(name);
+      _controller.clear();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(
+        child: TextField(
+          controller: _controller,
+          minLines: 1,
+          maxLines: 3,
+          textInputAction: TextInputAction.done,
+          textCapitalization: TextCapitalization.sentences,
+          onSubmitted: (_) => _add(),
+          onChanged: (_) => setState(() {}),
+          style: lora(18),
+          decoration: const InputDecoration(
+            hintText: 'Something else you ate. Dictation works.',
+          ),
+        ),
+      ),
+      const SizedBox(width: 8),
+      SizedBox(
+        height: tapSize,
+        child: FilledButton(
+          onPressed: _busy || typedFoodName(_controller.text).isEmpty
+              ? null
+              : _add,
+          child: const Text('Add'),
+        ),
+      ),
+    ],
+  );
 }
 
 class _FoodChip extends StatelessWidget {
@@ -596,13 +768,16 @@ class RulesSection extends StatelessWidget {
                     switch (r.status) {
                       RuleStatus.pass => '✓',
                       RuleStatus.fail => '✗',
-                      RuleStatus.noData || RuleStatus.pending => '–',
+                      RuleStatus.replaced => '↺',
+                      RuleStatus.noData ||
+                      RuleStatus.incomplete ||
+                      RuleStatus.pending => '–',
                     },
                     style: lora(
                       20,
                       weight: FontWeight.w700,
                       color: switch (r.status) {
-                        RuleStatus.pass => Palette.ink,
+                        RuleStatus.pass || RuleStatus.replaced => Palette.ink,
                         RuleStatus.fail => Palette.rust,
                         _ => Palette.muted,
                       },
@@ -619,7 +794,9 @@ class RulesSection extends StatelessWidget {
                         style: lora(
                           15,
                           italic: true,
-                          color: r.status == RuleStatus.fail
+                          color:
+                              r.status == RuleStatus.fail ||
+                                  r.status == RuleStatus.incomplete
                               ? Palette.rust
                               : Palette.muted,
                         ),

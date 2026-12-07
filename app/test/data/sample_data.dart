@@ -36,12 +36,14 @@ Future<void> seedSample(AppDatabase db, {DateTime? at}) async {
         halfRice: Value(true),
         fried: Value(false),
         ateOut: Value(false),
-        foodNote: Value('green tea; momo, 4 pieces'),
         note: Value('sample note'),
       ),
     );
     await logs.addFood(day, scoop);
   }
+  // Typed food: one with its numbers, one without (schema v3).
+  await logs.addTypedFood(Day(2026, 12, 2), 'green tea', proteinG: 0, kcal: 0);
+  await logs.addTypedFood(Day(2026, 12, 4), 'momo, 4 pieces');
   await logs.setReps(Day(2026, 12, 2), 'strength-a', 'push-up', 0, 7);
   await logs.setReps(Day(2026, 12, 2), 'strength-a', 'push-up', 1, 6);
   await logs.setReps(Day(2026, 12, 2), 'strength-a', 'plank', 0, 45);
@@ -71,5 +73,12 @@ Future<void> seedSample(AppDatabase db, {DateTime? at}) async {
     sessionId: 'run',
     kind: MissedKind.skipped,
     reason: MissedReason.work,
+  );
+  // Something else done instead, with what it was (schema v3).
+  await logs.answerMissed(
+    day: Day(2026, 12, 4),
+    sessionId: 'strength-b',
+    kind: MissedKind.replaced,
+    note: 'long hike',
   );
 }

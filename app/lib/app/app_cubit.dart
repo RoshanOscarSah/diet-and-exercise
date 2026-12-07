@@ -95,6 +95,7 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
   }
 
   Future<AppReady> _ready(Profile profile) async {
+    await _repairCountedRoundsOnce();
     unawaited(_remindersQuietly());
     return AppReady(
       profile: profile,
@@ -102,6 +103,17 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
       exportReminderDue: await _services.backups.exportReminderDue(),
       photosDue: await _photosDue(),
     );
+  }
+
+  /// Once per install: fills the counted rounds of circuits logged before
+  /// the "count = done" rule. Never in the way of opening the app.
+  Future<void> _repairCountedRoundsOnce() async {
+    const key = SettingsRepository.countedRoundsRepaired;
+    try {
+      if (await _services.settings.meta(key) != null) return;
+      await _services.logs.repairCountedRounds(_services.plan);
+      await _services.settings.setMetaTime(key, _services.clock.now());
+    } catch (_) {}
   }
 
   /// Asks for notification permission once, then plans the reminders. Never
@@ -204,6 +216,7 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
     Day day, {
     MissedKind? kind,
     MissedReason? reason,
+    String? note,
   }) async {
     final sessionId = _services.plan.sessionIdFor(day);
     if (sessionId != null) {
@@ -212,6 +225,7 @@ class AppCubit extends Cubit<AppState> with SafeEmit<AppState> {
         sessionId: sessionId,
         kind: kind,
         reason: reason,
+        note: note,
       );
     }
     final s = state;

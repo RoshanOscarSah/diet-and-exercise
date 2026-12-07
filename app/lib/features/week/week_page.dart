@@ -38,7 +38,17 @@ class WeekReady extends WeekState {
   final List<WeekDayRow> days;
 }
 
-enum DayStatus { done, partial, missed, upcoming, rest, beforeStart }
+enum DayStatus {
+  done,
+  partial,
+
+  /// Not logged, but something else was done instead.
+  replaced,
+  missed,
+  upcoming,
+  rest,
+  beforeStart,
+}
 
 class WeekDayRow {
   const WeekDayRow({
@@ -46,9 +56,13 @@ class WeekDayRow {
     required this.session,
     required this.logged,
     required this.status,
+    this.instead,
   });
 
   final Day day;
+
+  /// What was done in place of the session, for [DayStatus.replaced].
+  final String? instead;
 
   /// What the plan says for the day.
   final SessionDef? session;
@@ -100,6 +114,8 @@ class WeekCubit extends Cubit<WeekState> with SafeEmit<WeekState> {
       status = DayStatus.done;
     } else if (s.hasSessionEntry) {
       status = DayStatus.partial;
+    } else if (s.replaced) {
+      status = DayStatus.replaced;
     } else if (_firstDay != null && s.day.isBefore(_firstDay)) {
       status = DayStatus.beforeStart;
     } else if (s.day.isBefore(_today)) {
@@ -112,6 +128,7 @@ class WeekCubit extends Cubit<WeekState> with SafeEmit<WeekState> {
       session: scheduled,
       logged: logged,
       status: status,
+      instead: status == DayStatus.replaced ? s.missedOn?.note : null,
     );
   }
 }
@@ -210,6 +227,7 @@ class _DayTile extends StatelessWidget {
     final (mark, markColor) = switch (row.status) {
       DayStatus.done => ('✓', Palette.ink),
       DayStatus.partial => ('½', Palette.rust),
+      DayStatus.replaced => ('↺', Palette.ink),
       DayStatus.missed => ('✗', Palette.rust),
       DayStatus.upcoming => ('', Palette.muted),
       DayStatus.rest => ('', Palette.muted),
@@ -272,6 +290,13 @@ class _DayTile extends StatelessWidget {
                     if (row.logged != null)
                       Text(
                         'Did ${row.logged!.title} instead',
+                        style: lora(15, italic: true, color: Palette.rust),
+                      ),
+                    if (row.status == DayStatus.replaced)
+                      Text(
+                        row.instead == null || row.instead!.trim().isEmpty
+                            ? 'Did something else instead'
+                            : 'Instead: ${row.instead!.trim()}',
                         style: lora(15, italic: true, color: Palette.rust),
                       ),
                     if (isToday)

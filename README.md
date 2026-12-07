@@ -68,7 +68,7 @@ One screen per day, today first. Arrows step back through earlier days. Every ta
 
 - **Session.** The plan's session for the day, from `exercises.json`, with A/B and week numbers worked out as described in [Weeks](#weeks).
   - A circuit shows one cell per round for each exercise. An empty cell shows last time's number faintly (or the target): one tap takes it, and a tap on a filled cell opens a keypad.
-  - A round counted done is logged whole. When the count goes up, by **+**, by **Round done**, or by typing into a later round, every empty cell in the counted rounds saves the number it shows. Change any of them with a tap.
+  - A round counted done is logged whole. When the count goes up, by **+**, by **Round done**, or by typing into a later round, every empty cell in the counted rounds saves the number it shows. Change any of them with a tap. Circuits logged before this rule (4 Dec 2026) are filled in the same way once, the first time the app opens after the update; what was typed stays.
   - **Last time: 7, 6, 5** in rust under each exercise is the number to beat.
   - Effort per exercise: Easy, About right or Hit failure.
   - Runs and walks have a single **Mark done**. **Change** logs a different session.
@@ -76,11 +76,19 @@ One screen per day, today first. Arrows step back through earlier days. Every ta
 - **Body.** Morning weight (one decimal), waist (weekly), and the Watch's Move calories. With [Apple Health](#apple-health) connected, these fill in by themselves and say "from Health"; a typed value always wins. Waist ÷ height is shown against the three bands, with the centimetres to the next one. Height comes from the first-launch screen, never from the repository.
 - **Steps and exercise minutes** from Apple Health, when connected. Pull down to read Health again.
 - **Sleep.** Bed and wake times, or Health's night; hours are worked out. **Same as the night before** fills both.
-- **Food.** Quick-add chips with protein and calories. Tapping adds; the eaten list removes. Protein and calories stay large at the top against 120 g and 1,800 kcal. A free-text box takes anything else. **Edit chips** adds, changes, hides and reorders them.
+- **Food.** Quick-add chips with protein and calories. Tapping adds; the eaten list removes. Protein and calories stay large at the top against 120 g and 1,800 kcal. **Edit chips** adds, changes, hides and reorders them.
+  - Anything else is typed (dictation works) and added with **Add**, which asks for its protein, then its calories, on the keypad. A best guess is fine.
+  - Left empty, a number stays unknown. The item shows **no numbers** in rust, the totals show **+?** with what is missing, and protein, calories and deficit read *incomplete*. Unknown food is never counted as zero. Tap the item to add its numbers later.
 - **Diet.** Three yes/no answers: half rice, anything deep-fried, ate out or drank.
 - **Note.**
-- **Missed sessions.** On the first launch after a scheduled session with no entry, the app asks once: skipped, or did it and forgot to log; then why: travel, work, tired, unwell, no reason.
-- **Rules.** Plain ✓ or ✗ per rule, never a score: protein (with the gap), calories, deficit, scheduled session, sleep, and half rice · no fried · no eating out. A rule with nothing logged shows –. Today's session shows – until it's done.
+- **Missed sessions.** On the first launch after a scheduled session with no entry, the app asks once: skipped, did it and forgot to log, or did something else.
+  - Skipped and forgotten ask why: travel, work, tired, unwell, no reason.
+  - Something else asks what was done instead, such as *5-hour hike*. That day then counts as trained, not missed.
+  - A past day with nothing logged shows the answer under its session, with **Change**, or **Say what happened** if there is none yet.
+- **Rules.** Plain ✓ or ✗ per rule, never a score: protein (with the gap), calories, deficit, scheduled session, sleep, and half rice · no fried · no eating out.
+  - A rule with nothing logged shows –. Today's session shows – until it's done.
+  - A food rule also shows – while some food has no numbers, unless what is known already decides it: *at least 130 g*, or *at least 150 kcal over*.
+  - A session replaced by something else shows ↺ and what was done.
 
 - **New best.** Under each exercise, **Best: 15** in grey, or **New best: 16 (was 15)** in rust once a round beats it.
 - The header has **Week** (the schedule), **Progress** and **Settings**.
@@ -98,7 +106,7 @@ One exercise per page, swipe or **Next**:
 
 ### The week
 
-The Monday-to-Sunday schedule: each day's session with ✓ done, ½ part done, ✗ missed, or nothing for rest and days to come. A different session logged instead is noted. Tap a day to open its check-in.
+The Monday-to-Sunday schedule: each day's session with ✓ done, ½ part done, ✗ missed, ↺ something else done instead, or nothing for rest and days to come. A different session logged instead is noted, and so is what was done in its place (*Instead: 5-hour hike*). Tap a day to open its check-in.
 
 ### Progress
 
@@ -172,11 +180,21 @@ Notes: knee felt fine
 - A line with no data is left out, never printed empty.
 - Steps and exercise minutes appear from phase 3. Until then that line reads `Move 640 kcal` alone.
 - Exercise names and the short names on the Effort line come from each exercise's `log` field in `exercises.json`.
-- **Food** uses each chip's short name. Chips tapped within 30 minutes of the one before form one meal, joined with `+`. The free-text box follows, split at semicolons and line breaks. The line wraps at 80 characters, only between items, and continues with two spaces.
+- **Food** uses each chip's short name. Chips tapped within 30 minutes of the one before form one meal, joined with `+`. Typed food is an item of its own, in the order eaten. The line wraps at 80 characters, only between items, and continues with two spaces.
+- When any food has no numbers, the Protein line becomes `Protein and calories incomplete: dal bhat has no numbers` and there is no Deficit line. A partial total is never reported as the day's.
 - **Deficit** is rounded to the nearest 10.
-- **Missed** lines appear on the day the question was answered.
+- **Missed** and **Replaced** lines appear on the day the question was answered, for example `Replaced: Sun run — 5-hour hike`.
 
-The weekly review gives the 7-day weight average and its change from the week before, the latest waist with WHtR, sessions completed against scheduled, average protein, days on target per rule, the longest gap between sessions, personal bests, and missed sessions.
+The weekly review gives:
+
+- the 7-day weight average and its change from the week before;
+- the latest waist with WHtR;
+- sessions completed against scheduled, with how many were replaced by something else;
+- average protein over the days whose food all has numbers, saying how many incomplete days were left out;
+- days on target per rule, noting days not logged, incomplete or replaced;
+- the longest gap between sessions, where something done instead counts as training;
+- personal bests;
+- missed and replaced sessions.
 
 ### Backup and restore
 
@@ -202,7 +220,7 @@ Pretty-printed JSON, readable as it is:
   "manifest": {
     "format": "diet-and-exercise-backup",
     "appVersion": "1.0.0+1",
-    "schemaVersion": 2,
+    "schemaVersion": 3,
     "exportedAt": "2026-12-04T15:00:00.000Z",
     "recordCounts": { "dayLogs": 2, "sessionLogs": 2, "exerciseLogs": 2, "foodItems": 13, "foodEntries": 2, "missedSessions": 1, "settings": 5 },
     "dateRange": { "from": "2026-12-01", "to": "2026-12-04" },
@@ -222,7 +240,10 @@ Pretty-printed JSON, readable as it is:
 - Fields with no value are left out.
 - `dataHash` is a SHA-256 of the records. The app uses it to tell whether anything changed since the last automatic backup.
 - `health` holds what was read from Apple Health, apart from what was typed. Schema v1 backups have none and still import.
-- `test/fixtures/backups/backup_v2.json` is a full example, with made-up numbers.
+- A food entry's `proteinG` and `kcal` are left out when they aren't known. Typed food has no `foodItemId`.
+- A missed session's `note` says what was done instead, when `kind` is `replaced`.
+- Schema v1 and v2 backups had a free-text `foodNote` on each day. They come in with it moved into a food entry with no numbers, as the database migration does.
+- `test/fixtures/backups/backup_v3.json` is a full example, with made-up numbers.
 
 ### Schema changes and migrations
 
@@ -315,12 +336,15 @@ The tests cover:
 - **Rules and maths:** each rule, the deficit (71 kg, 168 cm, 30, male gives 1,615 kcal resting), WHtR bands, sleep across midnight.
 - **History:** streaks, gaps, personal bests, missed days.
 - **Backup:** the manifest, round trip, merge and replace, undo, every rejection message, automatic backups keeping seven, the reminder.
-- **Migrations:** version numbers agree, every version has a dump and a fixture, no column is ever dropped, and every fixture still imports.
+- **Migrations:** version numbers agree, every version has a dump and a fixture, no column is ever dropped, and every fixture still imports. Each real migration keeps every row: v2 → v3 moves free-text food into entries with no numbers, and a v2 backup's free-text food upgrades the same way.
+- **Food without numbers:** typed food without numbers makes totals, rules, the CHECK-IN block and the weekly review incomplete rather than zero, until its numbers are added; known amounts still decide a rule when they can.
+- **Replaced sessions:** changing an answer from skipped, the session rule, the Replaced line, the week's ↺, the weekly counts and the longest gap.
+- **Repairs:** rounds counted before "count = done" are filled once, keeping what was entered and leaving later sessions alone.
 - **Cubits:** a check-in tap updating totals, rules and export; backup errors always shown.
 - **Progress:** 7-day averages and gaps, sessions per week, bests, when photos are due and which set to compare.
 - **Apple Health:** nothing read until connected, a typed value always wins, failed or empty reads change nothing, unchanged values aren't rewritten; sleep and weight picked from Health's samples.
 - **Photos:** save, replace, delete, kept out of device backups, copied by Export everything and never in the JSON.
-- **Screens:** the workout screen's hold timer, rest timer and rounds; the week's statuses; the progress view.
+- **Screens:** the workout screen's hold timer, rest timer and rounds; the week's statuses; the progress view; typed food on the keypads; "Did something else" on a past day.
 - **Timers:** counting against the clock, pause, reset, firing once.
 - **Reminders:** each day's session and text, the evening reminder naming only what is missing, photo and waist due dates and snoozes, nothing before the first tracked day, each switch and time, settings kept and read back, the permission asked once, and the Settings section.
 

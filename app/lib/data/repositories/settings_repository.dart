@@ -81,6 +81,10 @@ class SettingsRepository {
   /// Set once the Apple Health permission sheet has been shown.
   static const healthConnected = 'healthConnected';
 
+  /// Set once sessions logged before the "count = done" rule have had their
+  /// counted rounds filled (see LogRepository.repairCountedRounds).
+  static const countedRoundsRepaired = 'countedRoundsRepaired';
+
   Future<String?> meta(String key) async {
     final row = await (_db.select(
       _db.appMeta,

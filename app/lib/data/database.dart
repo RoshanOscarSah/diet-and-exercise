@@ -11,7 +11,10 @@ part 'database.g.dart';
 enum Effort { easy, right, failure }
 
 /// Why a scheduled session has no entry. Stored by name: never rename one.
-enum MissedKind { skipped, forgotten }
+///
+/// [replaced]: something else was done instead, described in the note
+/// (schema v3).
+enum MissedKind { skipped, forgotten, replaced }
 
 /// Stored by name: never rename one.
 enum MissedReason { travel, work, tired, unwell, noReason }
@@ -34,7 +37,9 @@ class DayLogs extends Table {
   BoolColumn get fried => boolean().nullable()();
   BoolColumn get ateOut => boolean().nullable()();
 
-  /// Food that isn't a quick-add chip, as typed or dictated.
+  /// Free-text food, as typed or dictated. No longer read from schema v3:
+  /// the v3 migration moved each day's text into a food entry without
+  /// numbers, and new free-text food is a food entry of its own.
   TextColumn get foodNote => text().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -110,15 +115,19 @@ class FoodItems extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// One tap on a chip. Name, protein and calories are copied from the chip, so
-/// editing a chip later doesn't rewrite past days.
+/// One food eaten: a tap on a chip, or something typed in.
+///
+/// For a chip, name, protein and calories are copied from it, so editing a
+/// chip later doesn't rewrite past days. Typed food has no [foodItemId], and
+/// its protein and calories are null until they are known (schema v3): a day
+/// with such an entry is incomplete, never counted as if it were zero.
 class FoodEntries extends Table {
   TextColumn get id => text()();
   TextColumn get date => text()();
   TextColumn get foodItemId => text().nullable()();
   TextColumn get name => text()();
-  RealColumn get proteinG => real()();
-  IntColumn get kcal => integer()();
+  RealColumn get proteinG => real().nullable()();
+  IntColumn get kcal => integer().nullable()();
   DateTimeColumn get eatenAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -135,6 +144,10 @@ class MissedSessions extends Table {
   /// Null when the question was dismissed without an answer.
   TextColumn get kind => textEnum<MissedKind>().nullable()();
   TextColumn get reason => textEnum<MissedReason>().nullable()();
+
+  /// What was done instead, for [MissedKind.replaced]: "5-hour hike"
+  /// (schema v3).
+  TextColumn get note => text().nullable()();
   DateTimeColumn get answeredAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -207,7 +220,7 @@ class AppDatabase extends _$AppDatabase {
   /// schema, and add a backup fixture. See the README. It is a literal number
   /// because drift_dev reads it from the source; a test keeps the two equal.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

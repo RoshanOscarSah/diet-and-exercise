@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../content/plan.dart';
 import '../../core/clock.dart';
 import '../../core/day.dart';
 import '../../core/ids.dart';
@@ -46,6 +47,7 @@ class LogRepository {
     final missed = await (_db.select(
       _db.missedSessions,
     )..orderBy([(t) => OrderingTerm.asc(t.date)])).get();
+    final missedByDay = {for (final m in missed) m.date: m};
     final weights = await _weightsUpTo(b);
 
     final logByDay = {for (final l in logs) l.date: l};
@@ -68,6 +70,7 @@ class LogRepository {
             for (final m in missed)
               if (Day.of(m.answeredAt) == day) m,
           ],
+          missedOn: missedByDay[day.key],
           latestWeightKg: _latestWeight(weights, day.key),
         ),
     ];
@@ -398,13 +401,56 @@ class LogRepository {
             date: day.key,
             foodItemId: Value(item.id),
             name: item.shortName,
-            proteinG: item.proteinG,
-            kcal: item.kcal,
+            proteinG: Value(item.proteinG),
+            kcal: Value(item.kcal),
             eatenAt: eatenAt.toUtc(),
             updatedAt: _now,
           ),
         );
   }
+
+  /// Food typed in rather than tapped on a chip, with its protein and
+  /// calories if they are known. Without them the day is incomplete until
+  /// they are added with [setFoodNumbers]. On a past day it takes this time
+  /// of day, so several typed items keep the order they were entered in.
+  Future<String> addTypedFood(
+    Day day,
+    String name, {
+    double? proteinG,
+    int? kcal,
+  }) async {
+    final now = clock.now().toLocal();
+    final eatenAt = Day.of(now) == day
+        ? now
+        : day.startLocal.add(
+            Duration(hours: now.hour, minutes: now.minute, seconds: now.second),
+          );
+    final id = newId();
+    await _db
+        .into(_db.foodEntries)
+        .insert(
+          FoodEntriesCompanion.insert(
+            id: id,
+            date: day.key,
+            name: name,
+            proteinG: Value(proteinG),
+            kcal: Value(kcal),
+            eatenAt: eatenAt.toUtc(),
+            updatedAt: _now,
+          ),
+        );
+    return id;
+  }
+
+  /// Sets (or clears, with null) the protein and calories of one food entry.
+  Future<void> setFoodNumbers(String entryId, double? proteinG, int? kcal) =>
+      (_db.update(_db.foodEntries)..where((t) => t.id.equals(entryId))).write(
+        FoodEntriesCompanion(
+          proteinG: Value(proteinG),
+          kcal: Value(kcal),
+          updatedAt: Value(_now),
+        ),
+      );
 
   Future<void> removeFood(String entryId) =>
       (_db.delete(_db.foodEntries)..where((t) => t.id.equals(entryId))).go();
@@ -416,6 +462,7 @@ class LogRepository {
     required String sessionId,
     MissedKind? kind,
     MissedReason? reason,
+    String? note,
   }) => _db
       .into(_db.missedSessions)
       .insertOnConflictUpdate(
@@ -424,10 +471,49 @@ class LogRepository {
           sessionId: sessionId,
           kind: Value(kind),
           reason: Value(reason),
+          note: Value(note),
           answeredAt: _now,
           updatedAt: _now,
         ),
       );
+
+  // ── Repairs ──────────────────────────────────────────────
+
+  /// The day the "count = done" rule began: from build 1.0.0+2, raising the
+  /// round count saves every empty cell in the counted rounds.
+  static final countDoneRuleFrom = Day(2026, 12, 4);
+
+  /// Applies the "count = done" rule to circuits logged before it existed
+  /// ([countDoneRuleFrom]), which could count two rounds yet keep only the
+  /// cells that were tapped: each empty cell in a counted round takes the
+  /// number it showed (last time's value for that round, else the target).
+  /// Values entered are kept, and exercises with no suggestion stay empty.
+  /// Returns how many sessions were looked at.
+  Future<int> repairCountedRounds(Plan plan) async {
+    final sessions =
+        await (_db.select(_db.sessionLogs)
+              ..where((t) => t.date.isSmallerThanValue(countDoneRuleFrom.key))
+              ..orderBy([(t) => OrderingTerm.asc(t.date)]))
+            .get();
+    var looked = 0;
+    for (final s in sessions) {
+      final def = plan.sessions[s.sessionId];
+      if (def == null || !def.isCircuit) continue;
+      final day = Day.parse(s.date);
+      final rounds = (await snapshot(day)).roundsDone;
+      if (rounds == 0) continue;
+      final last = await lastTime(def.id, day);
+      await completeRounds(day, def.id, rounds, {
+        for (final ex in plan.exercisesFor(def, day))
+          ex.id: [
+            for (var r = 0; r < rounds; r++)
+              ex.suggestionFor(r, last?.reps[ex.id]),
+          ],
+      });
+      looked++;
+    }
+    return looked;
+  }
 }
 
 /// The previous session of the same type, for "Last time: 7, 6, 5".

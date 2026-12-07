@@ -8,8 +8,10 @@ import '../../data/database.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/number_pad.dart';
 import '../../ui/widgets/parts.dart';
+import '../../logic/day_export.dart';
 import '../workout/workout_page.dart';
 import 'checkin_cubit.dart';
+import 'prompts.dart';
 
 /// The session: which one, rounds, reps per round, effort, and last time's
 /// numbers to beat.
@@ -41,6 +43,7 @@ class SessionSection extends StatelessWidget {
                     'Scheduled: ${view.scheduled!.title}',
                     style: lora(15, italic: true, color: Palette.rust),
                   ),
+                if (_asksWhatHappened) _WhatHappened(view: view),
                 const SizedBox(height: 4),
                 if (session.isCircuit)
                   ..._circuit(context, session)
@@ -50,6 +53,14 @@ class SessionSection extends StatelessWidget {
             ),
     );
   }
+
+  /// A past scheduled day with nothing logged says what happened instead,
+  /// and lets that answer be given or changed.
+  bool get _asksWhatHappened =>
+      view.scheduled != null &&
+      view.day.isBefore(view.today) &&
+      !view.day.isBefore(view.profile.startDate) &&
+      !view.snapshot.hasSessionEntry;
 
   List<Widget> _circuit(BuildContext context, SessionDef session) {
     final cubit = context.read<CheckInCubit>();
@@ -474,5 +485,65 @@ class _RepCell extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// "Skipped — travel", "Did something else: 5-hour hike" or "Nothing
+/// logged", with a button to answer or change it.
+class _WhatHappened extends StatelessWidget {
+  const _WhatHappened({required this.view});
+
+  final CheckInView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = view.snapshot.missedOn;
+    final kind = m?.kind;
+    final reason = m?.reason;
+    final note = m?.note?.trim();
+    final text = switch (kind) {
+      null => 'Nothing logged.',
+      MissedKind.skipped =>
+        'Skipped${reason == null ? '' : ': ${missedReasonWord(reason)}'}.',
+      MissedKind.forgotten =>
+        'Done, not logged${reason == null ? '' : ': ${missedReasonWord(reason)}'}.',
+      MissedKind.replaced =>
+        note == null || note.isEmpty
+            ? 'Did something else instead.'
+            : 'Did something else: $note.',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: lora(
+                17,
+                italic: true,
+                color: kind == MissedKind.replaced ? Palette.ink : Palette.rust,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => _ask(context),
+            child: Text(kind == null ? 'Say what happened' : 'Change'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _ask(BuildContext context) async {
+    final cubit = context.read<CheckInCubit>();
+    final answer = await askMissedSession(
+      context,
+      view.day,
+      plan: null,
+      session: view.scheduled,
+      changing: true,
+    );
+    if (answer != null) await cubit.answerMissed(answer);
   }
 }

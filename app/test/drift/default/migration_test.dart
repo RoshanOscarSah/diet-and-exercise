@@ -1,14 +1,17 @@
 // dart format width=80
 // ignore_for_file: unused_local_variable, unused_import
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift_dev/api/migrations_native.dart';
+import 'package:diet_exercise/core/day.dart';
 import 'package:diet_exercise/data/database.dart';
+import 'package:diet_exercise/logic/food_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -133,6 +136,126 @@ void main() {
         );
         final ledger = await newDb.select(newDb.schemaMigrations).get();
         expect([for (final r in ledger) r.version], [1, 2]);
+      },
+    );
+  });
+
+  // v3: protein and calories become optional, each day's free-text food box
+  // becomes a food entry with no numbers, and missed sessions get a note.
+  test('migration from v2 to v3 moves free-text food into entries '
+      'without numbers and keeps every other row', () async {
+    const updated = '2026-12-04T01:00:00.000Z';
+    const eaten = '2026-12-03T06:00:00.000Z';
+    final ledger = [
+      const v2.SchemaMigrationsData(
+        version: 1,
+        description: 'Created at this version',
+        appliedAt: updated,
+      ),
+      const v2.SchemaMigrationsData(
+        version: 2,
+        description: 'Add Apple Health values to day logs',
+        appliedAt: updated,
+      ),
+    ];
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.dayLogs, [
+          const v2.DayLogsData(
+            date: '2026-12-02',
+            foodNote: 'dal bhat\nmilk tea',
+            note: 'knee felt fine',
+            updatedAt: updated,
+          ),
+          const v2.DayLogsData(
+            date: '2026-12-03',
+            weightKg: 70.4,
+            updatedAt: updated,
+          ),
+          const v2.DayLogsData(
+            date: '2026-12-04',
+            foodNote: '  ',
+            updatedAt: updated,
+          ),
+        ]);
+        batch.insert(
+          oldDb.foodEntries,
+          const v2.FoodEntriesData(
+            id: 'e1',
+            date: '2026-12-03',
+            foodItemId: 'scoop',
+            name: 'scoop',
+            proteinG: 25,
+            kcal: 120,
+            eatenAt: eaten,
+            updatedAt: updated,
+          ),
+        );
+        batch.insert(
+          oldDb.missedSessions,
+          const v2.MissedSessionsData(
+            date: '2026-12-01',
+            sessionId: 'run',
+            kind: 'skipped',
+            reason: 'travel',
+            answeredAt: updated,
+            updatedAt: updated,
+          ),
+        );
+        batch.insertAll(oldDb.schemaMigrations, ledger);
+      },
+      validateItems: (newDb) async {
+        // The box is emptied on every day; the other columns are untouched.
+        final days = await newDb.select(newDb.dayLogs).get();
+        expect([for (final d in days) d.foodNote], [null, null, null]);
+        expect(days.first.note, 'knee felt fine');
+        expect(days[1].weightKg, 70.4);
+
+        final food = await (newDb.select(
+          newDb.foodEntries,
+        )..orderBy([(t) => OrderingTerm.asc(t.date)])).get();
+        expect(food, hasLength(2)); // a blank box adds nothing
+        final moved = food.first;
+        expect(moved.id, movedFoodNoteId('2026-12-02'));
+        expect(moved.date, '2026-12-02');
+        expect(moved.foodItemId, isNull);
+        expect(moved.name, 'dal bhat; milk tea');
+        expect(moved.proteinG, isNull);
+        expect(moved.kcal, isNull);
+        expect(
+          DateTime.parse(moved.eatenAt)
+              .isAtSameMomentAs(movedFoodNoteTime(Day(2026, 12, 2))),
+          isTrue,
+        );
+        expect(moved.updatedAt, updated);
+        // A chip tap keeps its numbers.
+        expect(
+          food.last,
+          const v3.FoodEntriesData(
+            id: 'e1',
+            date: '2026-12-03',
+            foodItemId: 'scoop',
+            name: 'scoop',
+            proteinG: 25,
+            kcal: 120,
+            eatenAt: eaten,
+            updatedAt: updated,
+          ),
+        );
+
+        final missed = (await newDb.select(newDb.missedSessions).get()).single;
+        expect(missed.kind, 'skipped');
+        expect(missed.reason, 'travel');
+        expect(missed.note, isNull);
+
+        final rows = await newDb.select(newDb.schemaMigrations).get();
+        expect([for (final r in rows) r.version], [1, 2, 3]);
       },
     );
   });

@@ -62,7 +62,7 @@ void main() {
       final counts = manifest['recordCounts']! as Map<String, Object?>;
       expect(counts['dayLogs'], 3);
       expect(counts['foodItems'], 13);
-      expect(counts['missedSessions'], 1);
+      expect(counts['missedSessions'], 2);
       expect(manifest['dateRange'], {'from': '2026-12-01', 'to': '2026-12-04'});
       expect(await File('${file.path}.part').exists(), isFalse);
       expect(

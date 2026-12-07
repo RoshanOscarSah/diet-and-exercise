@@ -17,6 +17,13 @@ import '../../logic/progress.dart';
 import '../../logic/rules.dart';
 import '../../logic/weekly_review.dart';
 
+/// What happened to a missed session, as the missed-session sheet returns it.
+typedef MissedAnswerFields = ({
+  MissedKind kind,
+  MissedReason? reason,
+  String? note,
+});
+
 sealed class CheckInState {
   const CheckInState();
 }
@@ -270,6 +277,22 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
     });
   }
 
+  /// Answers (or changes the answer to) what happened to this day's
+  /// scheduled session: skipped, forgotten, or replaced by something else.
+  Future<void> answerMissed(MissedAnswerFields answer) async {
+    final scheduled = _view?.scheduled;
+    if (scheduled == null) return;
+    await _save(
+      () => _logs.answerMissed(
+        day: day,
+        sessionId: scheduled.id,
+        kind: answer.kind,
+        reason: answer.reason,
+        note: answer.note,
+      ),
+    );
+  }
+
   Future<void> setEffort(String exerciseId, Effort? effort) async {
     final id = _sessionId;
     if (id != null) {
@@ -301,16 +324,22 @@ class CheckInCubit extends Cubit<CheckInState> with SafeEmit<CheckInState> {
   Future<void> setFried(bool? v) => _day(DayLogsCompanion(fried: Value(v)));
   Future<void> setAteOut(bool? v) => _day(DayLogsCompanion(ateOut: Value(v)));
 
-  Future<void> setFoodNote(String text) => _day(
-    DayLogsCompanion(foodNote: Value(text.trim().isEmpty ? null : text)),
-  );
-
   Future<void> setNote(String text) =>
       _day(DayLogsCompanion(note: Value(text.trim().isEmpty ? null : text)));
 
   // ── Food ─────────────────────────────────────────────────
 
   Future<void> addFood(FoodItem item) => _save(() => _logs.addFood(day, item));
+
+  /// Typed food, with its numbers if known. Without them the day's totals
+  /// are incomplete until they are added.
+  Future<void> addTypedFood(String name, {double? proteinG, int? kcal}) =>
+      _save(
+        () => _logs.addTypedFood(day, name, proteinG: proteinG, kcal: kcal),
+      );
+
+  Future<void> setFoodNumbers(String entryId, double? proteinG, int? kcal) =>
+      _save(() => _logs.setFoodNumbers(entryId, proteinG, kcal));
   Future<void> removeFood(String entryId) =>
       _save(() => _logs.removeFood(entryId));
 

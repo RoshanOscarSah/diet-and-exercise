@@ -126,7 +126,7 @@ class ProgressCubit extends Cubit<ProgressState> with SafeEmit<ProgressState> {
               day: s.day,
               scheduled: _plan.sessionFor(s.day) != null,
               completed: completesScheduled(s, _plan.sessionFor(s.day)),
-              trained: s.hasSessionEntry,
+              trained: s.trained,
             ),
       ];
       final weeks = sessionsPerWeek(planDays);

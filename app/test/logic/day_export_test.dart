@@ -170,34 +170,49 @@ void main() {
       ]);
     });
 
-    test(
-      'groups taps within 30 minutes into one meal, then adds the free text',
-      () {
-        FoodEntry entry(String name, int hour, int minute) => FoodEntry(
-          id: name,
-          date: '2026-12-04',
-          name: name,
-          proteinG: 1,
-          kcal: 1,
-          eatenAt: DateTime(2026, 12, 4, hour, minute),
-          updatedAt: DateTime(2026, 12, 4),
-        );
-        final segments = foodSegments([
-          entry('banana', 7, 20),
-          entry('scoop', 7, 0),
-          entry('chana', 10, 0),
-          entry('tea', 10, 30),
-          entry('fruit', 11, 1),
-        ], 'momo, 6 pieces; \nlassi');
-        expect(segments, [
-          'scoop+banana',
-          'chana+tea',
-          'fruit',
-          'momo, 6 pieces',
-          'lassi',
-        ]);
-      },
-    );
+    test('groups chip taps within 30 minutes into one meal; typed food is '
+        'always an item of its own', () {
+      FoodEntry entry(
+        String name,
+        int hour,
+        int minute, {
+        bool typed = false,
+      }) => FoodEntry(
+        id: name,
+        date: '2026-12-04',
+        foodItemId: typed ? null : 'chip-$name',
+        name: name,
+        proteinG: typed ? null : 1,
+        kcal: typed ? null : 1,
+        eatenAt: DateTime(2026, 12, 4, hour, minute),
+        updatedAt: DateTime(2026, 12, 4),
+      );
+      final segments = foodSegments([
+        entry('banana', 7, 20),
+        entry('scoop', 7, 0),
+        entry('chana', 10, 0),
+        entry('dal bhat', 10, 10, typed: true),
+        entry('tea', 10, 20),
+        entry('fruit', 11, 1),
+        entry('momo, 6 pieces; lassi', 21, 0, typed: true),
+      ]);
+      expect(segments, [
+        'scoop+banana',
+        'chana',
+        'dal bhat',
+        'tea',
+        'fruit',
+        'momo, 6 pieces; lassi',
+      ]);
+    });
+
+    test('typed food is stored on one line', () {
+      expect(
+        typedFoodName('  momo, 6 pieces \n\n lassi '),
+        'momo, 6 pieces; lassi',
+      );
+      expect(typedFoodName(' \n '), '');
+    });
   });
 
   test('builds the spec example from the database', () async {
@@ -263,11 +278,12 @@ void main() {
           .into(db.foodEntries)
           .insert(
             FoodEntriesCompanion.insert(
-              id: 'e${n++}',
+              id: 'e$n',
               date: day.key,
+              foodItemId: Value('chip-${n++}'),
               name: name,
-              proteinG: protein,
-              kcal: kcal,
+              proteinG: Value(protein),
+              kcal: Value(kcal),
               eatenAt: DateTime(2026, 12, 4, h, m).toUtc(),
               updatedAt: DateTime.utc(2026, 12, 4),
             ),

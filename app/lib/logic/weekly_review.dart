@@ -16,16 +16,21 @@ import 'sessions_history.dart';
 /// WEEKLY REVIEW 2026-11-28 – 2026-12-04
 /// Weight 7-day average 70.6 kg (previous 7 days 71.1 kg, -0.5 kg)
 /// Waist 96.0 cm (WHtR 0.571) · start 96.5 cm
-/// Sessions 5 of 7 completed
-/// Protein average 112 g a day (6 days logged)
+/// Sessions 4 of 6 completed, 1 replaced
+/// Protein average 112 g a day (5 days logged, 1 incomplete left out)
 /// On target:
-///   Protein ≥ 120 g 3/7 (1 not logged)
+///   Protein ≥ 120 g 3/7 (1 not logged, 1 incomplete)
+///   Scheduled session completed 4/6 (1 replaced)
 ///   ...
 /// Longest gap between sessions 2 days (Tue 1 – Wed 2 Dec)
 /// Personal bests: Push-ups 8 (was 7) · Plank 50 s (was 45 s)
 /// Missed: Tue run — skipped, travel
+/// Replaced: Sun run — 5-hour hike
 /// ```
-/// Lines with no data are left out.
+/// Lines with no data are left out. A day with food that has no numbers is
+/// left out of the protein average, never counted as if that food were
+/// nothing. Missed and replaced sessions are this week's scheduled ones,
+/// whenever they were answered.
 String formatWeeklyReview({
   required List<DaySnapshot> week,
   required List<DaySnapshot> previousWeek,
@@ -78,23 +83,38 @@ String formatWeeklyReview({
         day: d.day,
         scheduled: plan.sessionFor(d.day) != null,
         completed: completesScheduled(d, plan.sessionFor(d.day)),
-        trained: d.hasSessionEntry,
+        trained: d.trained,
       ),
   ];
   final scheduled = planDays.where((d) => d.scheduled).length;
   if (scheduled > 0) {
     final completed = planDays.where((d) => d.scheduled && d.completed).length;
-    lines.add('Sessions $completed of $scheduled completed');
+    final replaced = days
+        .where((d) => plan.sessionFor(d.day) != null && d.replaced)
+        .length;
+    lines.add(
+      'Sessions $completed of $scheduled completed'
+      '${replaced > 0 ? ', $replaced replaced' : ''}',
+    );
   }
 
-  // Protein.
-  final foodDays = days.where((d) => d.hasFood).toList();
+  // Protein: only days where every food has its numbers.
+  final foodDays = days.where((d) => d.foodComplete).toList();
+  final incompleteDays = days.where((d) => d.hasFood && !d.foodComplete);
   if (foodDays.isNotEmpty) {
     final protein =
         foodDays.fold<double>(0, (s, d) => s + d.proteinG) / foodDays.length;
+    final left = incompleteDays.length;
     lines.add(
       'Protein average ${protein.round()} g a day '
-      '(${foodDays.length} ${foodDays.length == 1 ? 'day' : 'days'} logged)',
+      '(${foodDays.length} ${foodDays.length == 1 ? 'day' : 'days'} logged'
+      '${left > 0 ? ', $left incomplete left out' : ''})',
+    );
+  } else if (incompleteDays.isNotEmpty) {
+    final left = incompleteDays.length;
+    lines.add(
+      'Protein average unknown ($left ${left == 1 ? 'day' : 'days'} '
+      'incomplete)',
     );
   }
 
@@ -124,11 +144,19 @@ String formatWeeklyReview({
         counted.every((r) => r.status == RuleStatus.noData)) {
       continue;
     }
-    final passed = counted.where((r) => r.status == RuleStatus.pass).length;
-    final missing = counted.where((r) => r.status == RuleStatus.noData).length;
+    int count(RuleStatus status) =>
+        counted.where((r) => r.status == status).length;
+    final notes = [
+      if (count(RuleStatus.noData) > 0)
+        '${count(RuleStatus.noData)} not logged',
+      if (count(RuleStatus.incomplete) > 0)
+        '${count(RuleStatus.incomplete)} incomplete',
+      if (count(RuleStatus.replaced) > 0)
+        '${count(RuleStatus.replaced)} replaced',
+    ];
     ruleLines.add(
-      '  ${forRule.first.label} $passed/${counted.length}'
-      '${missing > 0 ? ' ($missing not logged)' : ''}',
+      '  ${forRule.first.label} ${count(RuleStatus.pass)}/${counted.length}'
+      '${notes.isEmpty ? '' : ' (${notes.join(', ')})'}',
     );
   }
   if (ruleLines.isNotEmpty) {
@@ -166,11 +194,15 @@ String formatWeeklyReview({
     if (parts.isNotEmpty) lines.add('Personal bests: ${parts.join(' · ')}');
   }
 
-  // Missed sessions answered this week.
+  // This week's missed and replaced sessions, whenever they were answered.
   for (final d in days) {
-    for (final m in d.missedAnswered) {
-      lines.add('Missed: ${missedText(m, plan)}');
-    }
+    final m = d.missedOn;
+    if (m == null || d.hasSessionEntry) continue;
+    lines.add(
+      isReplaced(m)
+          ? 'Replaced: ${replacedText(m, plan)}'
+          : 'Missed: ${missedText(m, plan)}',
+    );
   }
 
   return lines.join('\n');

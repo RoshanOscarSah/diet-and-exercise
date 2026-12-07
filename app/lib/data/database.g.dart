@@ -500,7 +500,9 @@ class DayLog extends DataClass implements Insertable<DayLog> {
   final bool? fried;
   final bool? ateOut;
 
-  /// Food that isn't a quick-add chip, as typed or dictated.
+  /// Free-text food, as typed or dictated. No longer read from schema v3:
+  /// the v3 migration moved each day's text into a food entry without
+  /// numbers, and new free-text food is a food entry of its own.
   final String? foodNote;
   final String? note;
   final DateTime updatedAt;
@@ -2485,18 +2487,18 @@ class $FoodEntriesTable extends FoodEntries
   late final GeneratedColumn<double> proteinG = GeneratedColumn<double>(
     'protein_g',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.double,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _kcalMeta = const VerificationMeta('kcal');
   @override
   late final GeneratedColumn<int> kcal = GeneratedColumn<int>(
     'kcal',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _eatenAtMeta = const VerificationMeta(
     'eatenAt',
@@ -2578,16 +2580,12 @@ class $FoodEntriesTable extends FoodEntries
         _proteinGMeta,
         proteinG.isAcceptableOrUnknown(data['protein_g']!, _proteinGMeta),
       );
-    } else if (isInserting) {
-      context.missing(_proteinGMeta);
     }
     if (data.containsKey('kcal')) {
       context.handle(
         _kcalMeta,
         kcal.isAcceptableOrUnknown(data['kcal']!, _kcalMeta),
       );
-    } else if (isInserting) {
-      context.missing(_kcalMeta);
     }
     if (data.containsKey('eaten_at')) {
       context.handle(
@@ -2633,11 +2631,11 @@ class $FoodEntriesTable extends FoodEntries
       proteinG: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}protein_g'],
-      )!,
+      ),
       kcal: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}kcal'],
-      )!,
+      ),
       eatenAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}eaten_at'],
@@ -2660,8 +2658,8 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
   final String date;
   final String? foodItemId;
   final String name;
-  final double proteinG;
-  final int kcal;
+  final double? proteinG;
+  final int? kcal;
   final DateTime eatenAt;
   final DateTime updatedAt;
   const FoodEntry({
@@ -2669,8 +2667,8 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
     required this.date,
     this.foodItemId,
     required this.name,
-    required this.proteinG,
-    required this.kcal,
+    this.proteinG,
+    this.kcal,
     required this.eatenAt,
     required this.updatedAt,
   });
@@ -2683,8 +2681,12 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
       map['food_item_id'] = Variable<String>(foodItemId);
     }
     map['name'] = Variable<String>(name);
-    map['protein_g'] = Variable<double>(proteinG);
-    map['kcal'] = Variable<int>(kcal);
+    if (!nullToAbsent || proteinG != null) {
+      map['protein_g'] = Variable<double>(proteinG);
+    }
+    if (!nullToAbsent || kcal != null) {
+      map['kcal'] = Variable<int>(kcal);
+    }
     map['eaten_at'] = Variable<DateTime>(eatenAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2698,8 +2700,10 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
           ? const Value.absent()
           : Value(foodItemId),
       name: Value(name),
-      proteinG: Value(proteinG),
-      kcal: Value(kcal),
+      proteinG: proteinG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(proteinG),
+      kcal: kcal == null && nullToAbsent ? const Value.absent() : Value(kcal),
       eatenAt: Value(eatenAt),
       updatedAt: Value(updatedAt),
     );
@@ -2715,8 +2719,8 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
       date: serializer.fromJson<String>(json['date']),
       foodItemId: serializer.fromJson<String?>(json['foodItemId']),
       name: serializer.fromJson<String>(json['name']),
-      proteinG: serializer.fromJson<double>(json['proteinG']),
-      kcal: serializer.fromJson<int>(json['kcal']),
+      proteinG: serializer.fromJson<double?>(json['proteinG']),
+      kcal: serializer.fromJson<int?>(json['kcal']),
       eatenAt: serializer.fromJson<DateTime>(json['eatenAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2729,8 +2733,8 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
       'date': serializer.toJson<String>(date),
       'foodItemId': serializer.toJson<String?>(foodItemId),
       'name': serializer.toJson<String>(name),
-      'proteinG': serializer.toJson<double>(proteinG),
-      'kcal': serializer.toJson<int>(kcal),
+      'proteinG': serializer.toJson<double?>(proteinG),
+      'kcal': serializer.toJson<int?>(kcal),
       'eatenAt': serializer.toJson<DateTime>(eatenAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2741,8 +2745,8 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
     String? date,
     Value<String?> foodItemId = const Value.absent(),
     String? name,
-    double? proteinG,
-    int? kcal,
+    Value<double?> proteinG = const Value.absent(),
+    Value<int?> kcal = const Value.absent(),
     DateTime? eatenAt,
     DateTime? updatedAt,
   }) => FoodEntry(
@@ -2750,8 +2754,8 @@ class FoodEntry extends DataClass implements Insertable<FoodEntry> {
     date: date ?? this.date,
     foodItemId: foodItemId.present ? foodItemId.value : this.foodItemId,
     name: name ?? this.name,
-    proteinG: proteinG ?? this.proteinG,
-    kcal: kcal ?? this.kcal,
+    proteinG: proteinG.present ? proteinG.value : this.proteinG,
+    kcal: kcal.present ? kcal.value : this.kcal,
     eatenAt: eatenAt ?? this.eatenAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2815,8 +2819,8 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntry> {
   final Value<String> date;
   final Value<String?> foodItemId;
   final Value<String> name;
-  final Value<double> proteinG;
-  final Value<int> kcal;
+  final Value<double?> proteinG;
+  final Value<int?> kcal;
   final Value<DateTime> eatenAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -2836,16 +2840,14 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntry> {
     required String date,
     this.foodItemId = const Value.absent(),
     required String name,
-    required double proteinG,
-    required int kcal,
+    this.proteinG = const Value.absent(),
+    this.kcal = const Value.absent(),
     required DateTime eatenAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        date = Value(date),
        name = Value(name),
-       proteinG = Value(proteinG),
-       kcal = Value(kcal),
        eatenAt = Value(eatenAt),
        updatedAt = Value(updatedAt);
   static Insertable<FoodEntry> custom({
@@ -2877,8 +2879,8 @@ class FoodEntriesCompanion extends UpdateCompanion<FoodEntry> {
     Value<String>? date,
     Value<String?>? foodItemId,
     Value<String>? name,
-    Value<double>? proteinG,
-    Value<int>? kcal,
+    Value<double?>? proteinG,
+    Value<int?>? kcal,
     Value<DateTime>? eatenAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -2990,6 +2992,15 @@ class $MissedSessionsTable extends MissedSessions
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<MissedReason?>($MissedSessionsTable.$converterreasonn);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _answeredAtMeta = const VerificationMeta(
     'answeredAt',
   );
@@ -3018,6 +3029,7 @@ class $MissedSessionsTable extends MissedSessions
     sessionId,
     kind,
     reason,
+    note,
     answeredAt,
     updatedAt,
   ];
@@ -3048,6 +3060,12 @@ class $MissedSessionsTable extends MissedSessions
       );
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
     }
     if (data.containsKey('answered_at')) {
       context.handle(
@@ -3094,6 +3112,10 @@ class $MissedSessionsTable extends MissedSessions
           data['${effectivePrefix}reason'],
         ),
       ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
       answeredAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}answered_at'],
@@ -3128,6 +3150,10 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
   /// Null when the question was dismissed without an answer.
   final MissedKind? kind;
   final MissedReason? reason;
+
+  /// What was done instead, for [MissedKind.replaced]: "5-hour hike"
+  /// (schema v3).
+  final String? note;
   final DateTime answeredAt;
   final DateTime updatedAt;
   const MissedSession({
@@ -3135,6 +3161,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
     required this.sessionId,
     this.kind,
     this.reason,
+    this.note,
     required this.answeredAt,
     required this.updatedAt,
   });
@@ -3153,6 +3180,9 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
         $MissedSessionsTable.$converterreasonn.toSql(reason),
       );
     }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
     map['answered_at'] = Variable<DateTime>(answeredAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -3166,6 +3196,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
       reason: reason == null && nullToAbsent
           ? const Value.absent()
           : Value(reason),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       answeredAt: Value(answeredAt),
       updatedAt: Value(updatedAt),
     );
@@ -3185,6 +3216,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
       reason: $MissedSessionsTable.$converterreasonn.fromJson(
         serializer.fromJson<String?>(json['reason']),
       ),
+      note: serializer.fromJson<String?>(json['note']),
       answeredAt: serializer.fromJson<DateTime>(json['answeredAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -3201,6 +3233,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
       'reason': serializer.toJson<String?>(
         $MissedSessionsTable.$converterreasonn.toJson(reason),
       ),
+      'note': serializer.toJson<String?>(note),
       'answeredAt': serializer.toJson<DateTime>(answeredAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -3211,6 +3244,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
     String? sessionId,
     Value<MissedKind?> kind = const Value.absent(),
     Value<MissedReason?> reason = const Value.absent(),
+    Value<String?> note = const Value.absent(),
     DateTime? answeredAt,
     DateTime? updatedAt,
   }) => MissedSession(
@@ -3218,6 +3252,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
     sessionId: sessionId ?? this.sessionId,
     kind: kind.present ? kind.value : this.kind,
     reason: reason.present ? reason.value : this.reason,
+    note: note.present ? note.value : this.note,
     answeredAt: answeredAt ?? this.answeredAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -3227,6 +3262,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
       kind: data.kind.present ? data.kind.value : this.kind,
       reason: data.reason.present ? data.reason.value : this.reason,
+      note: data.note.present ? data.note.value : this.note,
       answeredAt: data.answeredAt.present
           ? data.answeredAt.value
           : this.answeredAt,
@@ -3241,6 +3277,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
           ..write('sessionId: $sessionId, ')
           ..write('kind: $kind, ')
           ..write('reason: $reason, ')
+          ..write('note: $note, ')
           ..write('answeredAt: $answeredAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3249,7 +3286,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
 
   @override
   int get hashCode =>
-      Object.hash(date, sessionId, kind, reason, answeredAt, updatedAt);
+      Object.hash(date, sessionId, kind, reason, note, answeredAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3258,6 +3295,7 @@ class MissedSession extends DataClass implements Insertable<MissedSession> {
           other.sessionId == this.sessionId &&
           other.kind == this.kind &&
           other.reason == this.reason &&
+          other.note == this.note &&
           other.answeredAt == this.answeredAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -3267,6 +3305,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
   final Value<String> sessionId;
   final Value<MissedKind?> kind;
   final Value<MissedReason?> reason;
+  final Value<String?> note;
   final Value<DateTime> answeredAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -3275,6 +3314,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
     this.sessionId = const Value.absent(),
     this.kind = const Value.absent(),
     this.reason = const Value.absent(),
+    this.note = const Value.absent(),
     this.answeredAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3284,6 +3324,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
     required String sessionId,
     this.kind = const Value.absent(),
     this.reason = const Value.absent(),
+    this.note = const Value.absent(),
     required DateTime answeredAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -3296,6 +3337,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
     Expression<String>? sessionId,
     Expression<String>? kind,
     Expression<String>? reason,
+    Expression<String>? note,
     Expression<DateTime>? answeredAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -3305,6 +3347,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
       if (sessionId != null) 'session_id': sessionId,
       if (kind != null) 'kind': kind,
       if (reason != null) 'reason': reason,
+      if (note != null) 'note': note,
       if (answeredAt != null) 'answered_at': answeredAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3316,6 +3359,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
     Value<String>? sessionId,
     Value<MissedKind?>? kind,
     Value<MissedReason?>? reason,
+    Value<String?>? note,
     Value<DateTime>? answeredAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -3325,6 +3369,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
       sessionId: sessionId ?? this.sessionId,
       kind: kind ?? this.kind,
       reason: reason ?? this.reason,
+      note: note ?? this.note,
       answeredAt: answeredAt ?? this.answeredAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -3350,6 +3395,9 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
         $MissedSessionsTable.$converterreasonn.toSql(reason.value),
       );
     }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
     if (answeredAt.present) {
       map['answered_at'] = Variable<DateTime>(answeredAt.value);
     }
@@ -3369,6 +3417,7 @@ class MissedSessionsCompanion extends UpdateCompanion<MissedSession> {
           ..write('sessionId: $sessionId, ')
           ..write('kind: $kind, ')
           ..write('reason: $reason, ')
+          ..write('note: $note, ')
           ..write('answeredAt: $answeredAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -5537,8 +5586,8 @@ typedef $$FoodEntriesTableCreateCompanionBuilder =
       required String date,
       Value<String?> foodItemId,
       required String name,
-      required double proteinG,
-      required int kcal,
+      Value<double?> proteinG,
+      Value<int?> kcal,
       required DateTime eatenAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -5549,8 +5598,8 @@ typedef $$FoodEntriesTableUpdateCompanionBuilder =
       Value<String> date,
       Value<String?> foodItemId,
       Value<String> name,
-      Value<double> proteinG,
-      Value<int> kcal,
+      Value<double?> proteinG,
+      Value<int?> kcal,
       Value<DateTime> eatenAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -5727,8 +5776,8 @@ class $$FoodEntriesTableTableManager
                 Value<String> date = const Value.absent(),
                 Value<String?> foodItemId = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<double> proteinG = const Value.absent(),
-                Value<int> kcal = const Value.absent(),
+                Value<double?> proteinG = const Value.absent(),
+                Value<int?> kcal = const Value.absent(),
                 Value<DateTime> eatenAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5749,8 +5798,8 @@ class $$FoodEntriesTableTableManager
                 required String date,
                 Value<String?> foodItemId = const Value.absent(),
                 required String name,
-                required double proteinG,
-                required int kcal,
+                Value<double?> proteinG = const Value.absent(),
+                Value<int?> kcal = const Value.absent(),
                 required DateTime eatenAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -5802,6 +5851,7 @@ typedef $$MissedSessionsTableCreateCompanionBuilder =
       required String sessionId,
       Value<MissedKind?> kind,
       Value<MissedReason?> reason,
+      Value<String?> note,
       required DateTime answeredAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -5812,6 +5862,7 @@ typedef $$MissedSessionsTableUpdateCompanionBuilder =
       Value<String> sessionId,
       Value<MissedKind?> kind,
       Value<MissedReason?> reason,
+      Value<String?> note,
       Value<DateTime> answeredAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -5846,6 +5897,11 @@ class $$MissedSessionsTableFilterComposer
   get reason => $composableBuilder(
     column: $table.reason,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<DateTime> get answeredAt => $composableBuilder(
@@ -5888,6 +5944,11 @@ class $$MissedSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get answeredAt => $composableBuilder(
     column: $table.answeredAt,
     builder: (column) => ColumnOrderings(column),
@@ -5919,6 +5980,9 @@ class $$MissedSessionsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<MissedReason?, String> get reason =>
       $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 
   GeneratedColumn<DateTime> get answeredAt => $composableBuilder(
     column: $table.answeredAt,
@@ -5966,6 +6030,7 @@ class $$MissedSessionsTableTableManager
                 Value<String> sessionId = const Value.absent(),
                 Value<MissedKind?> kind = const Value.absent(),
                 Value<MissedReason?> reason = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 Value<DateTime> answeredAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5974,6 +6039,7 @@ class $$MissedSessionsTableTableManager
                 sessionId: sessionId,
                 kind: kind,
                 reason: reason,
+                note: note,
                 answeredAt: answeredAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -5984,6 +6050,7 @@ class $$MissedSessionsTableTableManager
                 required String sessionId,
                 Value<MissedKind?> kind = const Value.absent(),
                 Value<MissedReason?> reason = const Value.absent(),
+                Value<String?> note = const Value.absent(),
                 required DateTime answeredAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -5992,6 +6059,7 @@ class $$MissedSessionsTableTableManager
                 sessionId: sessionId,
                 kind: kind,
                 reason: reason,
+                note: note,
                 answeredAt: answeredAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:diet_exercise/app_version.dart';
 import 'package:diet_exercise/backup/backup_folders.dart';
 import 'package:diet_exercise/backup/backup_format.dart';
+import 'package:diet_exercise/core/day.dart';
 import 'package:diet_exercise/data/migrations.dart';
 import 'package:diet_exercise/data/repositories/backup_repository.dart';
 import 'package:diet_exercise/data/repositories/settings_repository.dart';
+import 'package:diet_exercise/logic/food_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
@@ -116,6 +118,33 @@ void main() {
       expect(await SettingsRepository(db).profile(), isNotNull);
     });
   }
+
+  test('a v2 backup\'s free-text food comes in as food without numbers', () {
+    final data = readBackup(fixture(2).readAsStringSync()).data;
+    final moved = [
+      for (final e in data.foodEntries)
+        if (e.id.startsWith('note-')) e,
+    ];
+    expect(
+      [for (final e in moved) e.id],
+      [movedFoodNoteId('2026-12-02'), movedFoodNoteId('2026-12-04')],
+    );
+    for (final e in moved) {
+      expect(e.name, 'green tea; momo, 4 pieces');
+      expect(e.foodItemId, isNull);
+      expect(e.proteinG, isNull);
+      expect(e.kcal, isNull);
+      expect(
+        e.eatenAt.isAtSameMomentAs(movedFoodNoteTime(Day.parse(e.date))),
+        isTrue,
+      );
+    }
+    // Chip taps keep their numbers.
+    for (final e in data.foodEntries.where((e) => e.foodItemId != null)) {
+      expect(e.proteinG, isNotNull);
+      expect(e.kcal, isNotNull);
+    }
+  });
 
   // Writes the fixture for the current version. Run once per schema change:
   //   WRITE_FIXTURE=1 fvm flutter test test/data/migration_test.dart

@@ -7,34 +7,47 @@ import '../../logic/day_export.dart';
 import '../../ui/theme.dart';
 
 /// The answer about a missed session; null when the sheet was dismissed.
-typedef MissedAnswer = ({MissedKind kind, MissedReason reason});
+/// [note] is what was done instead, for [MissedKind.replaced].
+typedef MissedAnswer = ({MissedKind kind, MissedReason? reason, String? note});
 
-/// Asks once about a scheduled session that has no entry: skipped or
-/// forgotten, and why.
+/// Asks about a scheduled session that has no entry: skipped, forgotten, or
+/// replaced by something else, and why or what. [changing] is for an answer
+/// given before: the sheet can then be cancelled without changing anything.
 Future<MissedAnswer?> askMissedSession(
   BuildContext context,
-  Day day,
-  Plan plan,
-) {
-  final session = plan.sessionFor(day);
+  Day day, {
+  required Plan? plan,
+  SessionDef? session,
+  bool changing = false,
+}) {
+  session ??= plan?.sessionFor(day);
   final label = session?.shortLabel ?? 'session';
+  final weekday = weekdayLong[day.weekday - 1];
   return showModalBottomSheet<MissedAnswer>(
     context: context,
     isScrollControlled: true,
-    isDismissible: false,
-    enableDrag: false,
+    isDismissible: changing,
+    enableDrag: changing,
     builder: (context) => _MissedSheet(
-      title: '${weekdayLong[day.weekday - 1]}\'s $label has no entry',
+      title: changing
+          ? 'What happened to $weekday\'s $label?'
+          : '$weekday\'s $label has no entry',
       subtitle: longDate(day),
+      changing: changing,
     ),
   );
 }
 
 class _MissedSheet extends StatefulWidget {
-  const _MissedSheet({required this.title, required this.subtitle});
+  const _MissedSheet({
+    required this.title,
+    required this.subtitle,
+    required this.changing,
+  });
 
   final String title;
   final String subtitle;
+  final bool changing;
 
   @override
   State<_MissedSheet> createState() => _MissedSheetState();
@@ -42,11 +55,33 @@ class _MissedSheet extends StatefulWidget {
 
 class _MissedSheetState extends State<_MissedSheet> {
   MissedKind? _kind;
+  final _instead = TextEditingController();
+
+  @override
+  void dispose() {
+    _instead.dispose();
+    super.dispose();
+  }
+
+  void _saveInstead() {
+    final note = _instead.text.trim();
+    if (note.isEmpty) return;
+    Navigator.pop(context, (
+      kind: MissedKind.replaced,
+      reason: null,
+      note: note,
+    ));
+  }
 
   @override
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        12 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,6 +99,38 @@ class _MissedSheetState extends State<_MissedSheet> {
               label: 'Did it, forgot to log',
               onTap: () => setState(() => _kind = MissedKind.forgotten),
             ),
+            _Option(
+              label: 'Did something else',
+              onTap: () => setState(() => _kind = MissedKind.replaced),
+            ),
+          ] else if (_kind == MissedKind.replaced) ...[
+            Text(
+              'What did you do instead?',
+              style: lora(18, color: Palette.muted),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _instead,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _saveInstead(),
+              onChanged: (_) => setState(() {}),
+              style: lora(18),
+              decoration: const InputDecoration(hintText: 'e.g. 5-hour hike'),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: tapSize,
+              child: FilledButton(
+                onPressed: _instead.text.trim().isEmpty ? null : _saveInstead,
+                child: const Text('Save'),
+              ),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _kind = null),
+              child: const Text('Back'),
+            ),
           ] else ...[
             Text(
               _kind == MissedKind.skipped
@@ -75,8 +142,11 @@ class _MissedSheetState extends State<_MissedSheet> {
             for (final reason in MissedReason.values)
               _Option(
                 label: _capitalise(missedReasonWord(reason)),
-                onTap: () =>
-                    Navigator.pop(context, (kind: _kind!, reason: reason)),
+                onTap: () => Navigator.pop(context, (
+                  kind: _kind!,
+                  reason: reason,
+                  note: null,
+                )),
               ),
             TextButton(
               onPressed: () => setState(() => _kind = null),
@@ -87,7 +157,7 @@ class _MissedSheetState extends State<_MissedSheet> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              'Don\'t ask about this day',
+              widget.changing ? 'Cancel' : 'Don\'t ask about this day',
               style: lora(16, color: Palette.muted),
             ),
           ),
