@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
 
@@ -188,9 +189,7 @@ class BackupCubit extends Cubit<BackupState> with SafeEmit<BackupState> {
       return switch (mode) {
         ImportMode.replace =>
           'Replaced everything with ${s.fileName}. ${result.added} records written.',
-        ImportMode.merge =>
-          'Merged ${s.fileName}: ${result.added} added, ${result.updated} updated, '
-              '${result.kept} kept because the copy here was newer.',
+        ImportMode.merge => mergeSummary(s.fileName, result),
       };
     });
   }
@@ -200,4 +199,18 @@ class BackupCubit extends Cubit<BackupState> with SafeEmit<BackupState> {
     await _onDataReplaced();
     return 'Back to how it was before the last import.';
   });
+}
+
+/// The notice after a merge. Records the file has exactly as they are here
+/// are "already up to date"; only records changed here since the file was
+/// made are "kept because the copy here was newer".
+@visibleForTesting
+String mergeSummary(String fileName, ImportResult r) {
+  final parts = [
+    '${r.added} added',
+    '${r.updated} updated',
+    if (r.same > 0) '${r.same} already up to date',
+    if (r.kept > 0) '${r.kept} kept because the copy here was newer',
+  ];
+  return 'Merged $fileName: ${parts.join(', ')}.';
 }

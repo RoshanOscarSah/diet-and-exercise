@@ -9,6 +9,7 @@ import 'package:diet_exercise/data/migrations.dart';
 import 'package:diet_exercise/data/repositories/backup_repository.dart';
 import 'package:diet_exercise/data/repositories/food_repository.dart';
 import 'package:diet_exercise/data/repositories/settings_repository.dart';
+import 'package:diet_exercise/features/backup/backup_cubit.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -128,12 +129,21 @@ void main() {
         db.dayLogs,
       )..where((t) => t.date.equals('2026-12-04'))).go();
 
-      final result = await backups.import(
-        await backups.preview(file),
-        ImportMode.merge,
+      final preview = await backups.preview(file);
+      final result = await backups.import(preview, ImportMode.merge);
+      expect(result.added, 1); // 4 Dec, deleted here
+      expect(result.updated, 0);
+      expect(result.kept, 1); // 2 Dec, changed here after the export
+      expect(
+        result.same,
+        preview.data.totalRecords - 2,
+        reason: 'everything else is in both exactly as it is',
       );
-      expect(result.added, 1);
-      expect(result.kept, greaterThan(0));
+      expect(
+        mergeSummary('backup.json', result),
+        'Merged backup.json: 1 added, 0 updated, ${result.same} already up '
+        'to date, 1 kept because the copy here was newer.',
+      );
       final notes = {
         for (final r in await db.select(db.dayLogs).get()) r.date: r.note,
       };

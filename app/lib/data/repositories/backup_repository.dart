@@ -26,10 +26,14 @@ class ImportResult {
     required this.updated,
     required this.kept,
     required this.snapshot,
+    this.same = 0,
   });
 
   final int added;
   final int updated;
+
+  /// Records already here exactly as the file has them (same `updatedAt`).
+  final int same;
 
   /// Records already here that were newer than the file's, so left alone.
   final int kept;
@@ -57,6 +61,9 @@ class BackupFile {
 }
 
 /// Export, automatic backups, import and undo.
+/// What an import did, record by record.
+typedef _Counts = ({int added, int updated, int same, int kept});
+
 class BackupRepository {
   BackupRepository(
     this._db,
@@ -281,9 +288,10 @@ class BackupRepository {
         ? await _replaceAll(preview.data)
         : await _merge(preview.data);
     return ImportResult(
-      added: counts.$1,
-      updated: counts.$2,
-      kept: counts.$3,
+      added: counts.added,
+      updated: counts.updated,
+      same: counts.same,
+      kept: counts.kept,
       snapshot: snapshot,
     );
   }
@@ -305,32 +313,31 @@ class BackupRepository {
     await _settings.setMeta(SettingsRepository.lastImportSnapshot, null);
   }
 
-  Future<(int, int, int)> _replaceAll(BackupData d) =>
-      _db.transaction(() async {
-        await _db.delete(_db.exerciseLogs).go();
-        await _db.delete(_db.sessionLogs).go();
-        await _db.delete(_db.dayLogs).go();
-        await _db.delete(_db.foodEntries).go();
-        await _db.delete(_db.foodItems).go();
-        await _db.delete(_db.missedSessions).go();
-        await _db.delete(_db.settings).go();
-        await _db.batch((b) {
-          b.insertAll(_db.dayLogs, d.dayLogs);
-          b.insertAll(_db.sessionLogs, d.sessionLogs);
-          b.insertAll(_db.exerciseLogs, d.exerciseLogs);
-          b.insertAll(_db.foodItems, d.foodItems);
-          b.insertAll(_db.foodEntries, d.foodEntries);
-          b.insertAll(_db.missedSessions, d.missedSessions);
-          b.insertAll(_db.settings, d.settings);
-        });
-        return (d.totalRecords, 0, 0);
-      });
+  Future<_Counts> _replaceAll(BackupData d) => _db.transaction(() async {
+    await _db.delete(_db.exerciseLogs).go();
+    await _db.delete(_db.sessionLogs).go();
+    await _db.delete(_db.dayLogs).go();
+    await _db.delete(_db.foodEntries).go();
+    await _db.delete(_db.foodItems).go();
+    await _db.delete(_db.missedSessions).go();
+    await _db.delete(_db.settings).go();
+    await _db.batch((b) {
+      b.insertAll(_db.dayLogs, d.dayLogs);
+      b.insertAll(_db.sessionLogs, d.sessionLogs);
+      b.insertAll(_db.exerciseLogs, d.exerciseLogs);
+      b.insertAll(_db.foodItems, d.foodItems);
+      b.insertAll(_db.foodEntries, d.foodEntries);
+      b.insertAll(_db.missedSessions, d.missedSessions);
+      b.insertAll(_db.settings, d.settings);
+    });
+    return (added: d.totalRecords, updated: 0, same: 0, kept: 0);
+  });
 
   /// Keeps both sides. Where the same record is in both (same date, id or
   /// key), the one with the later `updatedAt` wins; a session wins or loses
   /// together with its exercises.
-  Future<(int, int, int)> _merge(BackupData d) => _db.transaction(() async {
-    var added = 0, updated = 0, kept = 0;
+  Future<_Counts> _merge(BackupData d) => _db.transaction(() async {
+    var added = 0, updated = 0, same = 0, kept = 0;
 
     Future<void> upsert<T extends Table, R extends Insertable<dynamic>>(
       TableInfo<T, dynamic> table,
@@ -344,6 +351,8 @@ class BackupRepository {
       } else if (incoming.isAfter(existing)) {
         await _db.into(table).insertOnConflictUpdate(row);
         updated++;
+      } else if (incoming.isAtSameMomentAs(existing)) {
+        same++;
       } else {
         kept++;
       }
@@ -366,7 +375,11 @@ class BackupRepository {
           if (e.sessionLogId == s.id) e,
       ];
       if (existing != null && !s.updatedAt.isAfter(existing.updatedAt)) {
-        kept += 1 + children.length;
+        if (s.updatedAt.isAtSameMomentAs(existing.updatedAt)) {
+          same += 1 + children.length;
+        } else {
+          kept += 1 + children.length;
+        }
         continue;
       }
       if (existing != null) {
@@ -413,7 +426,7 @@ class BackupRepository {
       await upsert(_db.settings, r, r.updatedAt, settings[r.key]);
     }
 
-    return (added, updated, kept);
+    return (added: added, updated: updated, same: same, kept: kept);
   });
 
   // ── Listing ──────────────────────────────────────────────
