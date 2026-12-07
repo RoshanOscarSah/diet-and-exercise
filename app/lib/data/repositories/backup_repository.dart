@@ -60,10 +60,10 @@ class BackupFile {
   final String label;
 }
 
-/// Export, automatic backups, import and undo.
 /// What an import did, record by record.
 typedef _Counts = ({int added, int updated, int same, int kept});
 
+/// Export, automatic backups, import and undo.
 class BackupRepository {
   BackupRepository(
     this._db,

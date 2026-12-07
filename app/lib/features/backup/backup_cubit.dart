@@ -140,7 +140,8 @@ class BackupCubit extends Cubit<BackupState> with SafeEmit<BackupState> {
   Future<void> exportEverything() => _work('Export', () async {
     final folder = await _backups.exportEverything();
     final location = await _backups.location();
-    return 'Saved the folder ${location.describe(folder.path)}. Progress photos join it in phase 2.';
+    return 'Saved the folder ${location.describe(folder.path)}, with the '
+        'JSON backup and the progress photos.';
   });
 
   /// Opens Files, then validates the chosen file and shows what it holds.
