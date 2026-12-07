@@ -309,26 +309,37 @@ class ExerciseRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (showHeader)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        exercise.logName,
-                        style: lora(20, weight: FontWeight.w600),
-                      ),
-                      if (exercise.finisher) const FinisherTag(),
-                    ],
+            // The dose wraps once it would take more than 60% of the row, so
+            // the largest text sizes can't push it off the screen.
+            LayoutBuilder(
+              builder: (context, box) => Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          exercise.logName,
+                          style: lora(20, weight: FontWeight.w600),
+                        ),
+                        if (exercise.finisher) const FinisherTag(),
+                      ],
+                    ),
                   ),
-                ),
-                Text(exercise.dose, style: lora(15, color: Palette.muted)),
-              ],
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+                    child: Text(
+                      exercise.dose,
+                      textAlign: TextAlign.end,
+                      style: lora(15, color: Palette.muted),
+                    ),
+                  ),
+                ],
+              ),
             ),
           if (last.isNotEmpty)
             Text(
