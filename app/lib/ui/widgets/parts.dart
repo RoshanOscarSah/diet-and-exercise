@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 
 import '../../data/database.dart';
@@ -96,7 +97,6 @@ class ValueTile extends StatelessWidget {
                             26,
                             weight: FontWeight.w600,
                             color: empty ? Palette.muted : Palette.ink,
-                            features: tabular,
                           ),
                         ),
                         if (value != null || ghost != null)
@@ -280,18 +280,22 @@ Future<int?> showTimeWheel(
                     dateTimePickerTextStyle: lora(24, features: tabular),
                   ),
                 ),
-                child: CupertinoDatePicker(
-                  mode: CupertinoDatePickerMode.time,
-                  use24hFormat: true,
-                  minuteInterval: 5,
-                  initialDateTime: DateTime(
-                    2000,
-                    1,
-                    1,
-                    initialMinute ~/ 60,
-                    (initialMinute % 60) ~/ 5 * 5,
+                child: Localizations.override(
+                  context: context,
+                  delegates: const [_TwoDigitHours.delegate],
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    use24hFormat: true,
+                    minuteInterval: 5,
+                    initialDateTime: DateTime(
+                      2000,
+                      1,
+                      1,
+                      initialMinute ~/ 60,
+                      (initialMinute % 60) ~/ 5 * 5,
+                    ),
+                    onDateTimeChanged: (t) => picked = t.hour * 60 + t.minute,
                   ),
-                  onDateTimeChanged: (t) => picked = t.hour * 60 + t.minute,
                 ),
               ),
             ),
@@ -318,6 +322,32 @@ Future<int?> showTimeWheel(
       ),
     ),
   );
+}
+
+/// The time wheel's hours as "07" rather than "7", to match the "07:30"
+/// shown beside each reminder.
+class _TwoDigitHours extends DefaultCupertinoLocalizations {
+  const _TwoDigitHours();
+
+  static const delegate = _TwoDigitHoursDelegate();
+
+  @override
+  String datePickerHour(int hour) => hour.toString().padLeft(2, '0');
+}
+
+class _TwoDigitHoursDelegate
+    extends LocalizationsDelegate<CupertinoLocalizations> {
+  const _TwoDigitHoursDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) =>
+      SynchronousFuture(const _TwoDigitHours());
+
+  @override
+  bool shouldReload(_TwoDigitHoursDelegate old) => false;
 }
 
 void showNotice(BuildContext context, String text) {

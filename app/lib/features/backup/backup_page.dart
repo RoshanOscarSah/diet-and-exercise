@@ -376,7 +376,7 @@ class _Line extends StatelessWidget {
         Expanded(
           child: Text(label, style: lora(16, color: Palette.muted)),
         ),
-        Text(value, style: lora(16, features: tabular)),
+        Text(value, style: lora(16)),
       ],
     ),
   );

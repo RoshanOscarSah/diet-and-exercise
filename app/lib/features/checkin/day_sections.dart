@@ -162,7 +162,7 @@ class _WaistRatio extends StatelessWidget {
                 ),
                 TextSpan(
                   text: whtrText(ratio),
-                  style: lora(26, weight: FontWeight.w600, features: tabular),
+                  style: lora(26, weight: FontWeight.w600),
                 ),
                 if (view.log?.waistCm == null)
                   TextSpan(
@@ -242,7 +242,7 @@ class SleepSection extends StatelessWidget {
           ? null
           : Text(
               '${trimmedDecimal(hours)} h',
-              style: lora(20, weight: FontWeight.w600, features: tabular),
+              style: lora(20, weight: FontWeight.w600),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -714,7 +714,6 @@ class _FoodChip extends StatelessWidget {
                         style: lora(
                           13,
                           color: picked ? Palette.paperDeep : Palette.muted,
-                          features: tabular,
                         ),
                       ),
                     ],

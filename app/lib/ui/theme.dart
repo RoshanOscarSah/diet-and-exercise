@@ -40,7 +40,11 @@ TextStyle lora(
 TextStyle get kicker =>
     lora(13, weight: FontWeight.w600, color: Palette.rust, letterSpacing: 2.2);
 
-/// Numbers that line up.
+/// Figures all one width, for digits that change in place (a timer, the
+/// number pad, a counter) or line up in a column (chart axes, the waist
+/// bands, reminder times). Lora's tabular set also widens the space, period,
+/// colon and comma, so static readouts such as "7.5 h" or "72.4 kg" leave
+/// it off: with it they read as "7 . 5  h".
 const tabular = [FontFeature.tabularFigures()];
 
 /// Minimum tap size: readable and hittable at arm's length mid-workout.

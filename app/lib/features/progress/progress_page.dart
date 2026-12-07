@@ -206,15 +206,8 @@ class _Headline extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        value,
-        style: lora(30, weight: FontWeight.w600, features: tabular),
-      ),
-      if (change != null)
-        Text(
-          change!,
-          style: lora(16, color: Palette.muted, features: tabular),
-        ),
+      Text(value, style: lora(30, weight: FontWeight.w600)),
+      if (change != null) Text(change!, style: lora(16, color: Palette.muted)),
     ],
   );
 }
@@ -321,7 +314,7 @@ class _BestRowView extends StatelessWidget {
             ),
           Text(
             '${b.value}${row.unit}',
-            style: lora(24, weight: FontWeight.w600, features: tabular),
+            style: lora(24, weight: FontWeight.w600),
           ),
         ],
       ),

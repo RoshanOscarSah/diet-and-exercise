@@ -181,8 +181,8 @@ class SettingsPage extends StatelessWidget {
               children: [
                 ValueTile(
                   label: 'Share of Move that counts',
-                  value: '${(factor * 100).round()} %',
-                  unit: '',
+                  value: '${(factor * 100).round()}',
+                  unit: '%',
                   onTap: () async {
                     final r = await showNumberPad(
                       context,
@@ -256,7 +256,7 @@ class SettingsPage extends StatelessWidget {
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             'v${r.version} · ${r.description} · ${shortDate(Day.of(r.appliedAt))}',
-                            style: lora(15, features: tabular),
+                            style: lora(15),
                           ),
                         ),
                     ],
