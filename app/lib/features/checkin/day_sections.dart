@@ -477,8 +477,8 @@ class _FoodSectionState extends State<FoodSection> {
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                height: tapSize,
+              MinHeight(
+                tapSize,
                 child: FilledButton(
                   onPressed: _busy || typedFoodName(query).isEmpty
                       ? null

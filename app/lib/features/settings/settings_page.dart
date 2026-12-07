@@ -349,8 +349,8 @@ class _HealthSectionState extends State<_HealthSection> {
           ),
           const SizedBox(height: 12),
           if (connected == false)
-            SizedBox(
-              height: tapSize,
+            MinHeight(
+              tapSize,
               child: FilledButton(
                 onPressed: _busy
                     ? null
@@ -362,8 +362,8 @@ class _HealthSectionState extends State<_HealthSection> {
               ),
             ),
           if (connected == true) ...[
-            SizedBox(
-              height: tapSize,
+            MinHeight(
+              tapSize,
               child: OutlinedButton(
                 onPressed: _busy
                     ? null

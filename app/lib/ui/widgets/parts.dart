@@ -8,6 +8,39 @@ import 'package:flutter/services.dart';
 
 import '../theme.dart';
 
+/// At least [height] tall, and taller when the text inside needs it, as it
+/// does at the largest text sizes. Use it in place of a fixed-height
+/// SizedBox around anything with text in it, which would cut the text off.
+class MinHeight extends StatelessWidget {
+  const MinHeight(this.height, {super.key, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: height),
+    child: child,
+  );
+}
+
+/// A bottom sheet that can grow to the full screen and scrolls when what it
+/// holds is taller than that, as it can be at the largest text sizes. A
+/// short sheet looks the same as a plain one.
+Future<T?> showSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isDismissible = true,
+  bool enableDrag = true,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  isDismissible: isDismissible,
+  enableDrag: enableDrag,
+  builder: (context) => SingleChildScrollView(child: builder(context)),
+);
+
 /// A titled block of the check-in, with a hairline above it.
 class Section extends StatelessWidget {
   const Section({
@@ -161,9 +194,8 @@ class YesNoRow extends StatelessWidget {
       selected: selected,
       label: '$question $label',
       excludeSemantics: true,
-      child: SizedBox(
-        width: 72,
-        height: 52,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 72, minHeight: 52),
         child: Material(
           color: selected
               ? Palette.ink
@@ -176,12 +208,18 @@ class YesNoRow extends StatelessWidget {
               onChanged(selected ? null : option);
             },
             child: Center(
-              child: Text(
-                label,
-                style: lora(
-                  17,
-                  weight: FontWeight.w600,
-                  color: selected ? Palette.paper : Palette.ink,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Text(
+                  label,
+                  style: lora(
+                    17,
+                    weight: FontWeight.w600,
+                    color: selected ? Palette.paper : Palette.ink,
+                  ),
                 ),
               ),
             ),
@@ -207,40 +245,54 @@ class ChoiceRow<T> extends StatelessWidget {
   final ValueChanged<T?> onChanged;
   final String label;
 
+  // Every choice as tall as the tallest, which large text can wrap onto
+  // two lines.
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final (i, (option, text)) in options.indexed) ...[
-        if (i > 0) const SizedBox(width: 6),
-        Expanded(
-          child: Semantics(
-            button: true,
-            selected: value == option,
-            label: '$label $text',
-            excludeSemantics: true,
-            child: SizedBox(
-              height: 44,
-              child: Material(
-                color: value == option ? Palette.rust : Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  side: BorderSide(
-                    color: value == option ? Palette.rust : Palette.rule,
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (option, text)) in options.indexed) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: value == option,
+              label: '$label $text',
+              excludeSemantics: true,
+              child: MinHeight(
+                44,
+                child: Material(
+                  color: value == option ? Palette.rust : Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    side: BorderSide(
+                      color: value == option ? Palette.rust : Palette.rule,
+                    ),
                   ),
-                ),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onChanged(value == option ? null : option);
-                  },
-                  child: Center(
-                    child: Text(
-                      text,
-                      style: lora(
-                        14.5,
-                        weight: FontWeight.w600,
-                        color: value == option ? Palette.paper : Palette.ink,
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onChanged(value == option ? null : option);
+                    },
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          text,
+                          textAlign: TextAlign.center,
+                          style: lora(
+                            14.5,
+                            weight: FontWeight.w600,
+                            color: value == option
+                                ? Palette.paper
+                                : Palette.ink,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -248,9 +300,9 @@ class ChoiceRow<T> extends StatelessWidget {
               ),
             ),
           ),
-        ),
+        ],
       ],
-    ],
+    ),
   );
 }
 
@@ -262,7 +314,7 @@ Future<int?> showTimeWheel(
   required int initialMinute,
 }) {
   var picked = initialMinute;
-  return showModalBottomSheet<int>(
+  return showSheet<int>(
     context: context,
     builder: (context) => SafeArea(
       child: Padding(

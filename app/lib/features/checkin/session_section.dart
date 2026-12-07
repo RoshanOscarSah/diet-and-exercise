@@ -82,8 +82,8 @@ class SessionSection extends StatelessWidget {
       ),
       if (view.isToday) ...[
         const SizedBox(height: 12),
-        SizedBox(
-          height: 64,
+        MinHeight(
+          64,
           child: FilledButton.icon(
             onPressed: () =>
                 Navigator.of(context).push(WorkoutPage.route(context)),
@@ -121,8 +121,8 @@ class SessionSection extends StatelessWidget {
     return [
       Text(session.blocksText, style: lora(18)),
       const SizedBox(height: 14),
-      SizedBox(
-        height: 64,
+      MinHeight(
+        64,
         child: done
             ? FilledButton.icon(
                 onPressed: () => context.read<CheckInCubit>().setDone(false),
@@ -143,7 +143,7 @@ class SessionSection extends StatelessWidget {
   Future<void> _chooseSession(BuildContext context) async {
     final cubit = context.read<CheckInCubit>();
     final sessions = view.allSessions;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -440,8 +440,8 @@ class _RepCell extends StatelessWidget {
       label:
           'Round ${round + 1}: ${filled ? '$value' : 'empty${ghost != null ? ', tap for $ghost' : ''}'}',
       excludeSemantics: true,
-      child: SizedBox(
-        height: 64,
+      child: MinHeight(
+        64,
         child: Material(
           color: filled ? Palette.ink : Colors.transparent,
           shape: RoundedRectangleBorder(
@@ -525,23 +525,35 @@ class _WhatHappened extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: lora(
-                17,
-                italic: true,
-                color: kind == MissedKind.replaced ? Palette.ink : Palette.rust,
+      // The button takes at most half the row, wrapping its words at the
+      // largest text sizes rather than pushing past the edge.
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: lora(
+                  17,
+                  italic: true,
+                  color: kind == MissedKind.replaced
+                      ? Palette.ink
+                      : Palette.rust,
+                ),
               ),
             ),
-          ),
-          TextButton(
-            onPressed: () => _ask(context),
-            child: Text(kind == null ? 'Say what happened' : 'Change'),
-          ),
-        ],
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.5),
+              child: TextButton(
+                onPressed: () => _ask(context),
+                child: Text(
+                  kind == null ? 'Say what happened' : 'Change',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

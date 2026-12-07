@@ -440,31 +440,44 @@ class _WorkoutPageState extends State<WorkoutPage> {
                 ],
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  SizedBox(
-                    width: tapSize,
-                    height: 64,
-                    child: IconButton(
-                      tooltip: 'Previous exercise',
-                      iconSize: 28,
-                      onPressed: _page > 0 ? () => _goTo(_page - 1) : null,
-                      icon: const Icon(Icons.arrow_back),
-                    ),
+              // All three as tall as the tallest; the last button takes at
+              // most half the bar, wrapping its words at the largest text
+              // sizes.
+              LayoutBuilder(
+                builder: (context, box) => IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: tapSize,
+                        height: 64,
+                        child: IconButton(
+                          tooltip: 'Previous exercise',
+                          iconSize: 28,
+                          onPressed: _page > 0 ? () => _goTo(_page - 1) : null,
+                          icon: const Icon(Icons.arrow_back),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _RestButton(
+                          seconds: widget.restSeconds,
+                          running: _rest.running,
+                          left: _rest.secondsLeft(now),
+                          over: _restOverAt != null,
+                          onTap: _toggleRest,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: box.maxWidth * 0.5,
+                        ),
+                        child: next,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: _RestButton(
-                      seconds: widget.restSeconds,
-                      running: _rest.running,
-                      left: _rest.secondsLeft(now),
-                      over: _restOverAt != null,
-                      onTap: _toggleRest,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  next,
-                ],
+                ),
               ),
             ],
           ),
@@ -569,8 +582,8 @@ class _HoldTimer extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(
-            height: tapSize,
+          MinHeight(
+            tapSize,
             child: FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: dark ? Palette.paper : Palette.ink,
@@ -581,8 +594,8 @@ class _HoldTimer extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          SizedBox(
-            height: tapSize,
+          MinHeight(
+            tapSize,
             child: TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: dark || c.over ? Palette.paper : Palette.ink,
@@ -693,10 +706,14 @@ class _BarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Text(label), const SizedBox(width: 6), Icon(icon, size: 20)],
+      children: [
+        Flexible(child: Text(label, textAlign: TextAlign.center)),
+        const SizedBox(width: 6),
+        Icon(icon, size: 20),
+      ],
     );
-    return SizedBox(
-      height: 64,
+    return MinHeight(
+      64,
       child: filled
           ? FilledButton(onPressed: onTap, child: child)
           : OutlinedButton(onPressed: onTap, child: child),

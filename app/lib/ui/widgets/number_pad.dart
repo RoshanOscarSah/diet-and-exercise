@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
+import 'parts.dart';
 
 /// What the number pad returned.
 sealed class PadResult {
@@ -27,9 +28,8 @@ Future<PadResult?> showNumberPad(
   bool decimal = false,
   int maxLength = 5,
   String? hint,
-}) => showModalBottomSheet<PadResult>(
+}) => showSheet<PadResult>(
   context: context,
-  isScrollControlled: true,
   builder: (_) => _NumberPad(
     title: title,
     initial: initial,
@@ -121,6 +121,14 @@ class _NumberPadState extends State<_NumberPad> {
       '0',
       '⌫',
     ];
+    Widget key(String k, double height) => k.isEmpty
+        ? const SizedBox.shrink()
+        : _Key(
+            label: k,
+            semantics: k == '⌫' ? 'Delete' : k,
+            height: height,
+            onTap: k == '⌫' ? _back : () => _key(k),
+          );
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -166,24 +174,29 @@ class _NumberPadState extends State<_NumberPad> {
               ),
             ),
             const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 2.1,
-              children: [
-                for (final k in keys)
-                  if (k.isEmpty)
-                    const SizedBox.shrink()
-                  else
-                    _Key(
-                      label: k,
-                      semantics: k == '⌫' ? 'Delete' : k,
-                      onTap: k == '⌫' ? _back : () => _key(k),
-                    ),
-              ],
+            LayoutBuilder(
+              builder: (context, box) {
+                // The keys are as tall as they are at 2.1 wide to 1 high,
+                // and taller when large text needs it.
+                final keyHeight = (box.maxWidth - 16) / 3 / 2.1;
+                return Column(
+                  children: [
+                    for (var row = 0; row < 4; row++) ...[
+                      if (row > 0) const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (var col = 0; col < 3; col++) ...[
+                            if (col > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: key(keys[row * 3 + col], keyHeight),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 12),
             Row(
@@ -216,11 +229,13 @@ class _Key extends StatelessWidget {
   const _Key({
     required this.label,
     required this.semantics,
+    required this.height,
     required this.onTap,
   });
 
   final String label;
   final String semantics;
+  final double height;
   final VoidCallback onTap;
 
   @override
@@ -228,14 +243,17 @@ class _Key extends StatelessWidget {
     button: true,
     label: semantics,
     excludeSemantics: true,
-    child: Material(
-      color: Palette.paperDeep,
-      borderRadius: BorderRadius.circular(6),
-      child: InkWell(
+    child: MinHeight(
+      height,
+      child: Material(
+        color: Palette.paperDeep,
         borderRadius: BorderRadius.circular(6),
-        onTap: onTap,
-        child: Center(
-          child: Text(label, style: lora(28, weight: FontWeight.w500)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onTap,
+          child: Center(
+            child: Text(label, style: lora(28, weight: FontWeight.w500)),
+          ),
         ),
       ),
     ),

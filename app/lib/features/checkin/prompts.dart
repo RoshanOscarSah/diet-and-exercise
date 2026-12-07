@@ -5,6 +5,7 @@ import '../../core/day.dart';
 import '../../data/database.dart';
 import '../../logic/day_export.dart';
 import '../../ui/theme.dart';
+import '../../ui/widgets/parts.dart';
 
 /// The answer about a missed session; null when the sheet was dismissed.
 /// [note] is what was done instead, for [MissedKind.replaced].
@@ -23,9 +24,8 @@ Future<MissedAnswer?> askMissedSession(
   session ??= plan?.sessionFor(day);
   final label = session?.shortLabel ?? 'session';
   final weekday = weekdayLong[day.weekday - 1];
-  return showModalBottomSheet<MissedAnswer>(
+  return showSheet<MissedAnswer>(
     context: context,
-    isScrollControlled: true,
     isDismissible: changing,
     enableDrag: changing,
     builder: (context) => _MissedSheet(
@@ -121,8 +121,8 @@ class _MissedSheetState extends State<_MissedSheet> {
               decoration: const InputDecoration(hintText: 'e.g. 5-hour hike'),
             ),
             const SizedBox(height: 10),
-            SizedBox(
-              height: tapSize,
+            MinHeight(
+              tapSize,
               child: FilledButton(
                 onPressed: _instead.text.trim().isEmpty ? null : _saveInstead,
                 child: const Text('Save'),
@@ -180,8 +180,8 @@ class _Option extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: SizedBox(
-      height: tapSize,
+    child: MinHeight(
+      tapSize,
       child: OutlinedButton(onPressed: onTap, child: Text(label)),
     ),
   );

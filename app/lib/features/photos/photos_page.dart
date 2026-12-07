@@ -109,8 +109,8 @@ class _PhotosPageState extends State<PhotosPage> {
           ],
         ),
       const SizedBox(height: 24),
-      SizedBox(
-        height: 60,
+      MinHeight(
+        60,
         child: FilledButton.icon(
           onPressed: () => _takeSet(context),
           icon: const Icon(Icons.photo_camera_outlined),
@@ -214,7 +214,7 @@ Future<ImageSource?> askPhotoSource(
   BuildContext context,
   Pose pose, {
   String? note,
-}) => showModalBottomSheet<ImageSource?>(
+}) => showSheet<ImageSource?>(
   context: context,
   builder: (context) => SafeArea(
     child: Column(

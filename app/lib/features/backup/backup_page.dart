@@ -124,8 +124,8 @@ class BackupPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      height: tapSize,
+                    MinHeight(
+                      tapSize,
                       child: FilledButton(
                         onPressed: busy
                             ? null
@@ -134,8 +134,8 @@ class BackupPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    SizedBox(
-                      height: tapSize,
+                    MinHeight(
+                      tapSize,
                       child: OutlinedButton(
                         onPressed: busy
                             ? null
@@ -151,8 +151,8 @@ class BackupPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      height: tapSize,
+                    MinHeight(
+                      tapSize,
                       child: OutlinedButton(
                         onPressed: busy
                             ? null
@@ -162,8 +162,8 @@ class BackupPage extends StatelessWidget {
                     ),
                     if (info.canUndo) ...[
                       const SizedBox(height: 8),
-                      SizedBox(
-                        height: tapSize,
+                      MinHeight(
+                        tapSize,
                         child: TextButton(
                           onPressed: busy ? null : () => _confirmUndo(context),
                           child: const Text('Undo the last import'),
@@ -216,9 +216,8 @@ class BackupPage extends StatelessWidget {
     BackupPreviewing state,
   ) async {
     final cubit = context.read<BackupCubit>();
-    final mode = await showModalBottomSheet<ImportMode>(
+    final mode = await showSheet<ImportMode>(
       context: context,
-      isScrollControlled: true,
       builder: (context) => _PreviewSheet(state: state),
     );
     if (!context.mounted) return;
@@ -314,16 +313,16 @@ class _PreviewSheet extends StatelessWidget {
                 style: lora(14, color: Palette.muted),
               ),
             const SizedBox(height: 18),
-            SizedBox(
-              height: tapSize,
+            MinHeight(
+              tapSize,
               child: FilledButton(
                 onPressed: () => Navigator.pop(context, ImportMode.merge),
                 child: const Text('Merge: the newer copy of each record wins'),
               ),
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: tapSize,
+            MinHeight(
+              tapSize,
               child: OutlinedButton(
                 onPressed: () => Navigator.pop(context, ImportMode.replace),
                 child: const Text('Replace everything on this phone'),

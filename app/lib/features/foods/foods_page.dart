@@ -220,9 +220,8 @@ class FoodsPage extends StatelessWidget {
 }
 
 Future<FoodDraft?> _editFood(BuildContext context, FoodItem? item) =>
-    showModalBottomSheet<FoodDraft>(
+    showSheet<FoodDraft>(
       context: context,
-      isScrollControlled: true,
       builder: (context) => _FoodEditor(item: item),
     );
 
@@ -371,8 +370,8 @@ class _FoodEditorState extends State<_FoodEditor> {
                 child: Text(_error!, style: lora(15, color: Palette.rust)),
               ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: tapSize,
+            MinHeight(
+              tapSize,
               child: FilledButton(onPressed: _save, child: const Text('Save')),
             ),
           ],

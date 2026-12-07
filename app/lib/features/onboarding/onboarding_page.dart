@@ -217,8 +217,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
               child: Text(_error!, style: lora(16, color: Palette.rust)),
             ),
           const SizedBox(height: 24),
-          SizedBox(
-            height: 60,
+          MinHeight(
+            60,
             child: FilledButton(
               onPressed: _complete && !_saving ? _finish : null,
               child: Text(_complete ? 'Start' : 'Height, age and sex first'),
