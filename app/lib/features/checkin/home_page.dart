@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,6 +21,20 @@ import 'day_sections.dart';
 import 'prompts.dart';
 import 'session_section.dart';
 
+/// The day to show when the app comes back after going to the background on
+/// [leftOn], with [shown] on screen; null on the same day, when the page
+/// should stay as it is. On a new day, what was today moves on to today, and
+/// an earlier day someone chose to look at stays.
+@visibleForTesting
+Day? dayAfterResume({
+  required Day shown,
+  required Day leftOn,
+  required Day today,
+}) {
+  if (leftOn == today) return null;
+  return shown == leftOn ? today : shown;
+}
+
 /// The check-in: one day at a time, today first.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -31,9 +47,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   late Day _day = _today;
   bool _promptsShown = false;
 
-  /// Bumped when the app comes back to the front, so the check-in reloads
-  /// and reads Apple Health again.
+  /// Bumped when the app comes back on a new day, so the check-in reloads.
   int _resumes = 0;
+
+  /// The day it was when the app last went to the background; null while it
+  /// is in front. Control Center, the notification shade, the photo picker
+  /// and system prompts only make the app inactive, so they leave it alone.
+  Day? _leftOn;
+
+  /// The check-in on screen, to read Apple Health again without rebuilding
+  /// the page.
+  CheckInCubit? _cubit;
 
   Services get _services => context.read<Services>();
   Day get _today => Day.of(context.read<Services>().clock.now());
@@ -53,11 +77,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Back from the background on a new day: jump to today.
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _leftOn ??= _today;
+      return;
+    }
     if (state != AppLifecycleState.resumed || !mounted) return;
+    final left = _leftOn;
+    _leftOn = null;
+    // Only covered for a moment: the page stays exactly as it was.
+    if (left == null) return;
+    final next = dayAfterResume(shown: _day, leftOn: left, today: _today);
+    if (next == null) {
+      // Same day: read Apple Health again in place, so the scroll position
+      // and anything half-typed stay put.
+      unawaited(_cubit?.refreshHealth());
+      return;
+    }
+    // Back on a new day: reload, for the day [dayAfterResume] picked.
     setState(() {
       _resumes++;
-      if (_day == _today.addDays(-1)) _day = _today;
+      _day = next;
     });
   }
 
@@ -120,7 +160,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       valueListenable: _services.revision,
       builder: (context, revision, _) => BlocProvider(
         key: ValueKey('${_day.key}-$revision-$_resumes'),
-        create: (_) => CheckInCubit(
+        create: (_) => _cubit = CheckInCubit(
           logs: _services.logs,
           foods: _services.foods,
           plan: _services.plan,
@@ -265,6 +305,7 @@ class _Frame extends StatelessWidget {
       },
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverToBoxAdapter(
             child: Padding(

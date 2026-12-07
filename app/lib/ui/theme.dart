@@ -46,6 +46,12 @@ const tabular = [FontFeature.tabularFigures()];
 /// Minimum tap size: readable and hittable at arm's length mid-workout.
 const tapSize = 56.0;
 
+/// For every text field's `onTapOutside`: a tap anywhere else closes the
+/// keyboard. iOS fields don't do this by themselves, and a box of several
+/// lines has no Done key, so without it the keyboard can't be closed.
+void closeKeyboard([PointerDownEvent? _]) =>
+    FocusManager.instance.primaryFocus?.unfocus();
+
 ThemeData buildTheme() {
   final base = ThemeData(
     useMaterial3: true,

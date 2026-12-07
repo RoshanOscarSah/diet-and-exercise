@@ -303,6 +303,7 @@ class _FoodEditorState extends State<_FoodEditor> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
+              onTapOutside: closeKeyboard,
               autofocus: widget.item == null,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Name on the chip'),
@@ -310,6 +311,7 @@ class _FoodEditorState extends State<_FoodEditor> {
             const SizedBox(height: 8),
             TextField(
               controller: _short,
+              onTapOutside: closeKeyboard,
               decoration: const InputDecoration(
                 labelText: 'Short name for the export',
                 hintText: 'e.g. scoop',
@@ -321,6 +323,7 @@ class _FoodEditorState extends State<_FoodEditor> {
                 Expanded(
                   child: TextField(
                     controller: _protein,
+                    onTapOutside: closeKeyboard,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -334,6 +337,7 @@ class _FoodEditorState extends State<_FoodEditor> {
                 Expanded(
                   child: TextField(
                     controller: _kcal,
+                    onTapOutside: closeKeyboard,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
                       labelText: 'Calories',

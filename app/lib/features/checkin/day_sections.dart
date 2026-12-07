@@ -327,8 +327,33 @@ class FoodSection extends StatefulWidget {
 }
 
 class _FoodSectionState extends State<FoodSection> {
+  /// Without a search, a long list shows this many chips (and any eaten
+  /// today) until "Show more", so the rest of the day isn't pushed far down.
+  static const _firstChips = 12;
+
   final _query = TextEditingController();
+  final _fold = GlobalKey();
   bool _busy = false;
+  bool _allChips = false;
+
+  /// "Show fewer" takes away the chips above it, so it scrolls back to
+  /// itself instead of leaving the page further down.
+  void _toggleChips() {
+    setState(() => _allChips = !_allChips);
+    if (_allChips) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = _fold.currentContext;
+      if (at != null && at.mounted) {
+        unawaited(
+          Scrollable.ensureVisible(
+            at,
+            alignment: 0.5,
+            duration: const Duration(milliseconds: 200),
+          ),
+        );
+      }
+    });
+  }
 
   CheckInView get view => widget.view;
 
@@ -395,7 +420,15 @@ class _FoodSectionState extends State<FoodSection> {
     }
     final ratings = {for (final f in view.foods) f.id: f.rating};
     final query = _query.text.trim();
-    final shown = chipsFor(query, view.foods);
+    final found = chipsFor(query, view.foods);
+    // Folding hides at least a few chips, or it isn't worth a button.
+    final foldable = query.isEmpty && found.length > _firstChips + 3;
+    final shown = foldable && !_allChips
+        ? [
+            for (final (i, c) in found.indexed)
+              if (i < _firstChips || counts.containsKey(c.id)) c,
+          ]
+        : found;
     final hasRed = view.foods.any((f) => f.rating == FoodRating.red);
     final note = lora(15, italic: true, color: Palette.muted);
     return Section(
@@ -421,13 +454,17 @@ class _FoodSectionState extends State<FoodSection> {
                   textInputAction: TextInputAction.done,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
+                  onTapOutside: closeKeyboard,
                   // Done with nothing matching adds it as typed food.
                   onSubmitted: (_) {
-                    if (shown.isEmpty) _addTyped();
+                    if (found.isEmpty) _addTyped();
                   },
+                  // Scrolls the box up far enough that the chips it finds
+                  // show above the keyboard, not behind it.
+                  scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 320),
                   style: lora(18),
                   decoration: InputDecoration(
-                    hintText: 'Search food, or type what you ate',
+                    hintText: 'Search or type food',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: query.isEmpty
                         ? null
@@ -465,10 +502,23 @@ class _FoodSectionState extends State<FoodSection> {
                   ),
               ],
             ),
+          if (foldable && (_allChips || shown.length < found.length))
+            Align(
+              key: _fold,
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _toggleChips,
+                child: Text(
+                  _allChips
+                      ? 'Show fewer'
+                      : 'Show ${found.length - shown.length} more',
+                ),
+              ),
+            ),
           if (query.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              shown.isEmpty
+              found.isEmpty
                   ? 'No chip matches. Add saves it as typed food.'
                   : 'Not here? Add saves it as typed food.',
               style: note,
@@ -792,6 +842,7 @@ class _AutosaveFieldState extends State<_AutosaveField> {
     controller: _controller,
     focusNode: _focus,
     onChanged: _changed,
+    onTapOutside: closeKeyboard,
     minLines: 2,
     maxLines: 6,
     textCapitalization: TextCapitalization.sentences,

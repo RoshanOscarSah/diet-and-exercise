@@ -116,6 +116,7 @@ class _MissedSheetState extends State<_MissedSheet> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _saveInstead(),
               onChanged: (_) => setState(() {}),
+              onTapOutside: closeKeyboard,
               style: lora(18),
               decoration: const InputDecoration(hintText: 'e.g. 5-hour hike'),
             ),

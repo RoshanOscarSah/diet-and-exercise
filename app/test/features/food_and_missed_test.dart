@@ -424,7 +424,7 @@ void main() {
         'search is logged marked red and the search clears', (tester) async {
       await open(tester, friday, (view) => FoodSection(view: view));
       const beer = 'Beer, 650 ml bottle';
-      expect(find.text('Dal, 1 bowl'), findsOneWidget);
+      expect(find.text('Banana'), findsOneWidget);
       expect(find.text(beer), findsNothing);
       expect(
         find.text('Red food shows when you search for it.'),
@@ -434,7 +434,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'beer');
       await tester.pump();
       expect(find.text(beer), findsOneWidget);
-      expect(find.text('Dal, 1 bowl'), findsNothing);
+      expect(find.text('Banana'), findsNothing);
       expect(
         find.text('Not here? Add saves it as typed food.'),
         findsOneWidget,
@@ -477,6 +477,31 @@ void main() {
         find.text('No chip matches. Add saves it as typed food.'),
         findsOneWidget,
       );
+      await close(tester);
+    });
+
+    testWidgets('a long green list shows the first chips and folds the '
+        'rest; an eaten chip stays out of the fold', (tester) async {
+      await open(tester, friday, (view) => FoodSection(view: view));
+      const dal = 'Dal, 1 bowl'; // past the first chips
+      final more = find.textContaining(RegExp(r'^Show \d+ more$'));
+      expect(find.text('Banana'), findsOneWidget);
+      expect(find.text(dal), findsNothing);
+      expect(more, findsOneWidget);
+
+      await tap(tester, more);
+      expect(find.text(dal), findsOneWidget);
+      expect(more, findsNothing);
+      await tap(tester, find.text('Show fewer'));
+      expect(find.text(dal), findsNothing);
+      expect(more, findsOneWidget);
+
+      // Found by search and eaten: it stays in view once the search clears.
+      await tester.enterText(find.byType(TextField), 'dal');
+      await tester.pump();
+      await tap(tester, find.text(dal));
+      expect(find.text('$dal  ×1'), findsOneWidget);
+      expect(more, findsOneWidget);
       await close(tester);
     });
 
